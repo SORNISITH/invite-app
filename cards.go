@@ -55,13 +55,13 @@ func (a *app) newCards() {
 }
 
 // allowCard [Private]: the host edits the own card, a designer also the cards of premium customers.
-func (a *app) allowCard(c *gin.Context, id string) (carddesignapi.Access, bool) {
-	e, err := find(c.Request.Context(), a.events, "WHERE id = ?", id)
+func (a *app) allowCard(c *gin.Context, card string) (carddesignapi.Access, bool) {
+	e, err := find(c.Request.Context(), a.events, "WHERE id = ?", card)
 	if err != nil || !a.mayEdit(c, e) {
 		return carddesignapi.Access{}, false
 	}
-	user, _ := a.auth.CurrentUser(c)
-	designer, v := a.designer(user.ID), view(e, language(c, e))
+	id, signedIn := a.visitor(c)
+	designer, v := signedIn && a.designer(id), view(e, language(c, e))
 	guest := "Aunt Bopha"
 	if v.Lang == "km" {
 		guest = "អ្នកមីង បុប្ផា"
@@ -120,12 +120,9 @@ func (a *app) savePreview(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// simplePreview [Route]: GET /e/:id/preview.png
+// simplePreview [Route]: GET /e/:id/preview.png, GET /i/:code/preview.png
 func (a *app) simplePreview(c *gin.Context) {
-	e, err := find(c.Request.Context(), a.events, "WHERE id = ?", c.Param("id"))
-	if err == nil && e.closed() {
-		err = errClosed
-	}
+	e, err := a.linked(c)
 	if err != nil {
 		a.fail(c, err)
 		return
@@ -198,7 +195,7 @@ func (a *app) importGuests(c *gin.Context) {
 	list, good := make([]found, len(rows)), 0
 	for i, row := range rows {
 		f := found{Name: row.Values["name"], Group: row.Values["group"], Seats: row.Values["seats"]}
-		g := Guest{Name: f.Name, Seats: 2}
+		g := Guest{Name: f.Name, Seats: e.seats()}
 		switch {
 		case row.Double:
 			f.Problem = "twice in the file"
@@ -237,7 +234,7 @@ func readUpload(c *gin.Context) (string, []byte, error) {
 }
 
 // pickedGuests [Private]: reads the guests that the host has chosen from a file.
-func pickedGuests(c *gin.Context, picked []string, event string) ([]Guest, error) {
+func pickedGuests(c *gin.Context, picked []string, e Event) ([]Guest, error) {
 	names, groups, seats := c.PostFormArray("name"), c.PostFormArray("group"), c.PostFormArray("seats")
 	guests := make([]Guest, 0, len(picked))
 	for _, text := range picked {
@@ -245,7 +242,7 @@ func pickedGuests(c *gin.Context, picked []string, event string) ([]Guest, error
 		if err != nil || i < 0 || i >= min(len(names), len(groups), len(seats)) {
 			return nil, badInput("The list is not complete, choose the file again.")
 		}
-		g := Guest{Code: newID(), EventID: event, Name: names[i], Team: groups[i], Seats: 2, CreatedAt: time.Now().UnixMilli()}
+		g := Guest{Code: newID(), EventID: e.ID, Name: names[i], Team: groups[i], Seats: e.seats(), CreatedAt: time.Now().UnixMilli()}
 		if err := errors.Join(clean("The name", &g.Name, 100), clean("The group", &g.Team, 100)); err != nil {
 			return nil, badInput(fmt.Sprintf("Guest %d: the name or the group is too long.", i+1))
 		}

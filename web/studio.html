@@ -1,6 +1,6 @@
 {{template "top" .}}
 <h1>Studio</h1>
-<p>Premium customers: you design the card and fill in the guests, they sign in and send the links.</p>
+<p>Premium customers: you design the card and fill in the guests, they sign in and send the links.{{if .Payments}} <a href="/khqr/admin">Payments for premium</a>{{end}}</p>
 {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
 <div class="two"><form method="post" action="/studio"><h2>New customer</h2><label>Email of the customer <small>Their name to sign in. An account is made when there is none.</small><input type="email" name="email" value="{{.Email}}" required></label><label>Names on the invitation <input name="names" value="{{.Names}}" maxlength="200" required placeholder="Dara &amp; Sophea"></label><label>Day <input type="date" name="day" value="{{.Day}}" required></label><button class="main">Add the customer</button></form>
 <form method="post" action="/studio/premium"><h2>A normal user has paid</h2><label>Link of the invitation <small>The one under "Look at it", with /e/ inside.</small><input name="link" required></label><button>Make it premium</button></form></div>

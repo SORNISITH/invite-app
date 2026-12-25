@@ -49,6 +49,7 @@ require (
 	github.com/SORNISITH/guard-api v0.2.0
 	github.com/SORNISITH/import-api v0.1.0
 	github.com/SORNISITH/job-api v0.0.0-00010101000000-000000000000
+	github.com/SORNISITH/khqr-api v0.1.0
 	github.com/SORNISITH/mail-api v0.0.0-00010101000000-000000000000
 	github.com/SORNISITH/print-api v0.0.0-00010101000000-000000000000
 	github.com/SORNISITH/print-ui v0.0.0-00010101000000-000000000000
@@ -126,3 +127,5 @@ replace github.com/SORNISITH/card-design-api => ../card-design-api
 replace github.com/SORNISITH/card-design-ui => ../card-design-ui
 
 replace github.com/SORNISITH/import-api => ../import-api
+
+replace github.com/SORNISITH/khqr-api => ../khqr-api

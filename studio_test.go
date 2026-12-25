@@ -7,6 +7,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -28,7 +29,7 @@ func (v *visitor) send(t *testing.T, path, name string, content []byte, status i
 func TestStudioStory(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	for name, value := range map[string]string{"DATA_DIR": t.TempDir(), "SESSION_KEY": strings.Repeat("k", 32), "ADMIN_EMAILS": "root@example.com", "ADMIN_PASSWORD": "password1",
-		"PUBLIC_BASE_URL": "http://localhost:8080", "DATABASE_URL": "", "S3_ENDPOINT": "", "SMTP_HOST": ""} {
+		"PUBLIC_BASE_URL": "http://localhost:8080", "DATABASE_URL": os.Getenv("TEST_DATABASE_URL"), "S3_ENDPOINT": "", "SMTP_HOST": ""} {
 		t.Setenv(name, value)
 	}
 	a, err := newApp()
@@ -80,7 +81,7 @@ func TestStudioStory(t *testing.T) {
 	call(ann, "POST", other+"/use/"+template, "", 404)
 	call(root, "PUT", id+"/shelf/"+template, `{"name":"Night","level":"free"}`, 204)
 	call(ann, "POST", other+"/use/"+template, "", 200)
-	if page := guest.get(t, "/e/"+other, 200); !strings.Contains(page, `sandbox="allow-scripts"`) {
+	if page := ann.get(t, "/e/"+other, 200); !strings.Contains(page, `sandbox="allow-scripts"`) {
 		t.Error("the template is not on the page: ", page)
 	}
 	if !strings.Contains(guest.get(t, "/e/"+id, 200), "preview.png") {

@@ -9,7 +9,7 @@
 <p>Write one language or both. With both, guests can change the language.</p>
 <div class="pair"><label>Parents or family in Khmer <textarea name="hosts_km" lang="km" maxlength="500">{{.HostsKm}}</textarea></label><label>Parents or family in English <textarea name="hosts" maxlength="500">{{.Hosts}}</textarea></label>
 <label>Text in Khmer <textarea name="intro_km" lang="km" maxlength="1000">{{.IntroKm}}</textarea></label><label>Text in English <textarea name="intro" maxlength="1000">{{.Intro}}</textarea></label></div>
-<label>Program <small>One line each: time | English | Khmer. A line with # is a heading.</small><textarea name="program" rows="9" maxlength="5000">{{.Program}}</textarea></label>
+<label>Program <small>One line each: time | English | Khmer. A line with # starts a ceremony, you can invite guests to only some of them: # Evening | ពេលល្ងាច | place | 2027-01-30. Place and day are not required.</small><textarea name="program" rows="9" maxlength="5000">{{.Program}}</textarea></label>
 <h2>Place</h2>
 <div class="pair"><label>Place in Khmer <input name="place_km" lang="km" value="{{.PlaceKm}}" maxlength="500"></label><label>Place in English <input name="place" value="{{.Place}}" maxlength="500"></label></div>
 <label>Link from Google Maps <input type="url" name="map" value="{{.Map}}" maxlength="1000" placeholder="https://maps.app.goo.gl/..."></label>

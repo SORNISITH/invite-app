@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -63,7 +64,7 @@ func (v *visitor) upload(t *testing.T, status int) string {
 func TestInviteStory(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	for name, value := range map[string]string{"DATA_DIR": t.TempDir(), "SESSION_KEY": strings.Repeat("k", 32), "ADMIN_EMAILS": "root@example.com", "ADMIN_PASSWORD": "password1",
-		"PUBLIC_BASE_URL": "http://localhost:8080", "DATABASE_URL": "", "S3_ENDPOINT": "", "SMTP_HOST": ""} {
+		"PUBLIC_BASE_URL": "http://localhost:8080", "DATABASE_URL": os.Getenv("TEST_DATABASE_URL"), "S3_ENDPOINT": "", "SMTP_HOST": ""} {
 		t.Setenv(name, value)
 	}
 	a, err := newApp()
@@ -114,6 +115,13 @@ func TestInviteStory(t *testing.T) {
 	root.post(t, event+"/door", nil, 404)
 	root.post(t, list, url.Values{"guests": {"x"}}, 404)
 
+	guest.get(t, public, 403)
+	guest.get(t, public+"/event.ics", 403)
+	ann.get(t, public, 200)
+	if _, err := a.events.Exec(t.Context(), "UPDATE {t} SET premium = ? WHERE user_id = ?", true, user.ID); err != nil {
+		t.Fatal(err)
+	}
+
 	page := guest.get(t, public+"?lang=en", 200)
 	if !strings.Contains(page, "Saturday 9 January 2027, 17:00") || !strings.Contains(page, dayColors[6]) || !strings.Contains(page, "Dinner") || strings.Contains(page, "<b>& S") || strings.Contains(page, "<form") {
 		t.Error(page)
@@ -150,7 +158,7 @@ func TestInviteStory(t *testing.T) {
 		t.Error(page)
 	}
 	code := strings.TrimPrefix(bopha, "/i/")
-	root.post(t, list+"/"+code, url.Values{"do": {"delete"}}, 404)
+	guest.post(t, list+"/"+code, url.Values{"do": {"delete"}}, 303)
 	ann.post(t, list+"/"+code, url.Values{"do": {"hide"}}, 303)
 	if strings.Contains(guest.get(t, visal, 200), "happy") {
 		t.Error("a hidden wish is visible")

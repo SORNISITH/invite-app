@@ -1,0 +1,11 @@
+{{template "top" .}}
+{{$id := .V.ID}}<h1>Tables</h1>
+<p class="row"><span>{{.V.Names}}</span><a href="/events/{{$id}}/guests">Guests</a></p>
+{{if .Desks}}<p>Write the number of the table next to a guest. Guests who come see it on their invitation, and helpers at the entrance see it too.</p>
+<form method="post" action="/events/{{$id}}/tables" id="desks"><div class="find"><label>People at one table <input type="number" name="size" min="1" max="100" value="{{.Size}}" required></label><button class="main">Save</button><button name="do" value="fill">Give everybody a table</button></div>
+<p><small>"Give everybody a table" keeps the numbers you have written and puts a group together when it fits.</small></p>
+<div class="desks">{{range .Desks}}<section class="{{if not .N}}none{{else if .Over}}over{{end}}"><h2>{{if .N}}<b>{{.N}}</b>{{else}}Without a table{{end}} <small>{{.People}}{{if .N}} of {{$.Size}}{{end}} people</small></h2>{{if .Over}}<p class="no">Too many people</p>{{end}}
+<ul>{{range .Guests}}<li><input type="hidden" name="code" value="{{.Code}}"><span>{{.Name}} <small>{{.Team}}{{if .Team}}, {{end}}{{.Chairs}}{{if not .Answer}}, no answer{{end}}</small></span><input name="desk" value="{{if .Desk}}{{.Desk}}{{end}}" inputmode="numeric" maxlength="3" aria-label="Table of {{.Name}}"></li>{{end}}</ul></section>{{end}}</div></form>
+<form method="post" action="/events/{{$id}}/tables" data-ask="Take all guests away from their tables?"><input type="hidden" name="size" value="{{.Size}}"><button class="link bad" name="do" value="clear">Start again</button></form>
+{{else}}<p>Add guests first, then give them a table. <a href="/events/{{$id}}/guests">Add guests</a></p>{{end}}
+{{template "end" .}}

@@ -1,22 +1,19 @@
 package main
 
 import (
-	"database/sql"
 	"encoding/csv"
 	"fmt"
 	"net/http"
-	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
-	dbtable "github.com/SORNISITH/db-table"
 	"github.com/gin-gonic/gin"
 )
 
 // totals [Private]: the numbers above the guest list.
-type totals struct{ Guests, Sent, Yes, People, No, Open, Arrived, USD, KHR int64 }
+type totals struct{ Guests, Sent, Seen, Remind, Yes, People, No, Open, Arrived, USD, KHR int64 }
 
 // guestList [Route]: GET /events/:id/guests
 func (a *app) guestList(c *gin.Context) {
@@ -31,12 +28,20 @@ func (a *app) guestList(c *gin.Context) {
 	}
 	type row struct {
 		Guest
-		Link, Share string
+		Link   string
+		Remind bool // has the link, no answer, no reminder today
 	}
+	today := time.Now().Format(time.DateOnly)
 	rows, sum := make([]row, len(guests)), totals{Guests: int64(len(guests))}
 	for i, g := range guests {
 		link := a.url + "/i/" + g.Code
-		rows[i] = row{g, link, "https://t.me/share/url?url=" + url.QueryEscape(link) + "&text=" + url.QueryEscape(view(e, language(c, e)).T("Dear")+" "+g.Name)}
+		rows[i] = row{g, link, g.SentAt > 0 && g.Answer == "" && !g.Closed && !e.closed() && e.Day >= today && time.Since(time.UnixMilli(max(g.SentAt, g.RemindedAt))) > 24*time.Hour}
+		if rows[i].Remind {
+			sum.Remind++
+		}
+		if g.SeenAt > 0 {
+			sum.Seen++
+		}
 		switch g.Answer {
 		case "yes":
 			sum.Yes++
@@ -53,15 +58,38 @@ func (a *app) guestList(c *gin.Context) {
 		sum.USD += g.GiftUSD
 		sum.KHR += g.GiftKHR
 	}
-	a.show(c, http.StatusOK, "guests.html", gin.H{"Title": "Guests", "V": view(e, "en"), "Closed": e.closed(), "Chat": view(e, language(c, e)), "Rows": rows, "Sum": sum, "Door": a.url + "/door/" + e.Door})
+	type come struct {
+		Name   string
+		People int64
+	}
+	var parts []come
+	for _, name := range e.Parts() {
+		p := come{Name: name}
+		for _, g := range guests {
+			if g.Answer == "yes" && invitedTo(g.Parts, name) {
+				p.People += g.People
+			}
+		}
+		parts = append(parts, p)
+	}
+	have, err := a.invited(c.Request.Context(), e.UserID)
+	if err != nil {
+		a.fail(c, err)
+		return
+	}
+	price := ""
+	if a.khqr != nil {
+		price = fmt.Sprintf("$%d.%02d", a.price/100, a.price%100)
+	}
+	a.show(c, http.StatusOK, "guests.html", gin.H{"Title": "Guests", "Come": parts, "Have": have, "Limit": e.people(), "Free": freePeople, "Price": price, "V": view(e, "en"), "Closed": e.closed(), "Chat": view(e, language(c, e)), "Rows": rows, "Sum": sum, "Door": a.url + "/door/" + e.Door})
 }
 
 // parseGuests [Private]: reads one guest in each line: "Sok Dara, Family, 4".
-func parseGuests(text, event string) ([]Guest, error) {
+func parseGuests(text string, e Event) ([]Guest, error) {
 	var guests []Guest
 	for row := range strings.SplitSeq(text, "\n") {
 		parts := append(strings.Split(row, ","), "", "")
-		g := Guest{Code: newID(), EventID: event, Name: parts[0], Team: parts[1], Seats: 2, CreatedAt: time.Now().UnixMilli()}
+		g := Guest{Code: newID(), EventID: e.ID, Name: parts[0], Team: parts[1], Seats: e.seats(), CreatedAt: time.Now().UnixMilli()}
 		if err := clean("The name", &g.Name, 100); err != nil {
 			return nil, err
 		}
@@ -104,27 +132,16 @@ func (a *app) addGuests(c *gin.Context) {
 	if !ok {
 		return
 	}
-	ctx := c.Request.Context()
-	guests, err := parseGuests(c.PostForm("guests"), e.ID)
+	guests, err := parseGuests(c.PostForm("guests"), e)
 	if picked := c.PostFormArray("pick"); len(picked) > 0 && err == nil {
-		guests, err = pickedGuests(c, picked, e.ID)
+		guests, err = pickedGuests(c, picked, e)
 	}
-	if err == nil {
-		old, findError := a.guests.Find(ctx, "WHERE event_id = ?", e.ID)
-		if err = findError; err == nil && len(old)+len(guests) > maxGuests {
-			err = badInput(fmt.Sprintf("%d guests at most.", maxGuests))
-		}
+	for i := range guests {
+		guests[i].Parts = pickedParts(c, e)
 	}
 	if err == nil {
 		// All or none: after an error the same list can be sent again.
-		err = dbtable.Tx(ctx, a.db.DB, func(tx *sql.Tx) error {
-			for _, g := range guests {
-				if err := a.guests.In(tx).Insert(ctx, g); err != nil {
-					return err
-				}
-			}
-			return nil
-		})
+		err = a.invite(c, e, guests)
 	}
 	if err != nil {
 		a.fail(c, err)
@@ -151,6 +168,10 @@ func (a *app) changeGuest(c *gin.Context) {
 			sent = time.Now().UnixMilli()
 		}
 		_, err = a.guests.Exec(c.Request.Context(), "UPDATE {t} SET sent_at = ? WHERE code = ? AND event_id = ?", sent, c.Param("code"), e.ID)
+	case "reminded":
+		_, err = a.guests.Exec(c.Request.Context(), "UPDATE {t} SET reminded_at = ? WHERE code = ? AND event_id = ?", time.Now().UnixMilli(), c.Param("code"), e.ID)
+	case "parts":
+		_, err = a.guests.Exec(c.Request.Context(), "UPDATE {t} SET parts = ? WHERE code = ? AND event_id = ?", pickedParts(c, e), c.Param("code"), e.ID)
 	case "hide", "unhide":
 		_, err = a.guests.Exec(c.Request.Context(), "UPDATE {t} SET hidden = ? WHERE code = ? AND event_id = ?", c.PostForm("do") == "hide", c.Param("code"), e.ID)
 	}
@@ -184,12 +205,28 @@ func (a *app) exportGuests(c *gin.Context) {
 		return text
 	}
 	w := csv.NewWriter(c.Writer)
-	_ = w.Write([]string{"Name", "Group", "Invited", "Answer", "People", "Wish", "Arrived", "Gift USD", "Gift KHR", "Gift note", "Link"})
+	_ = w.Write([]string{"Name", "Group", "Invited", "Answer", "People", "Wish", "Arrived", "Gift USD", "Gift KHR", "Gift note", "Link", "Table", "Ceremonies", "Seen"})
 	for _, g := range guests {
 		_ = w.Write([]string{safe(g.Name), safe(g.Team), strconv.FormatInt(g.Seats, 10), g.Answer, strconv.FormatInt(g.People, 10), safe(g.Wish), strconv.FormatInt(g.Arrived, 10),
-			fmt.Sprintf("%d.%02d", g.GiftUSD/100, g.GiftUSD%100), strconv.FormatInt(g.GiftKHR, 10), safe(g.GiftNote), a.url + "/i/" + g.Code})
+			fmt.Sprintf("%d.%02d", g.GiftUSD/100, g.GiftUSD%100), strconv.FormatInt(g.GiftKHR, 10), safe(g.GiftNote), a.url + "/i/" + g.Code, number(g.Desk), safe(strings.ReplaceAll(g.Parts, "\n", ", ")), seenText(g.SeenAt)})
 	}
 	w.Flush()
+}
+
+// number [Private]: 0 = "".
+func number(n int64) string {
+	if n == 0 {
+		return ""
+	}
+	return strconv.FormatInt(n, 10)
+}
+
+// seenText [Private]: "2027-01-09 17:00", 0 = "".
+func seenText(ms int64) string {
+	if ms == 0 {
+		return ""
+	}
+	return time.UnixMilli(ms).Format("2006-01-02 15:04")
 }
 
 // newDoor [Route]: POST /events/:id/door
@@ -241,14 +278,11 @@ func (a *app) walkIn(c *gin.Context) {
 	if err == nil && g.Name == "" {
 		err = badInput("Write a name.")
 	}
-	if err == nil {
-		old, findError := a.guests.Find(ctx, "WHERE event_id = ?", e.ID)
-		if err = findError; err == nil && len(old) >= maxGuests {
-			err = badInput(fmt.Sprintf("%d guests at most.", maxGuests))
-		}
+	if !e.Premium {
+		g.Seats = 1
 	}
 	if err == nil {
-		err = a.guests.Insert(ctx, g)
+		err = a.invite(c, e, []Guest{g})
 	}
 	if err != nil {
 		a.fail(c, err)

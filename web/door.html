@@ -3,7 +3,7 @@
 <h1>{{.V.Names}}</h1>
 <p>People here: {{.Arrived}}. Scan the code of a guest with the camera of this phone, or search.</p>
 <form method="get" role="search"><label>Name of the guest <input type="search" name="q" value="{{.Q}}" autofocus autocomplete="off"></label><button class="main">Search</button></form>
-<ul class="found">{{range .Found}}<li><a href="/in/{{.Code}}"><span>{{.Name}} <small>{{.Team}}</small></span>{{if .ArrivedAt}}<span class="yes">{{.Arrived}} here</span>{{else}}<small>{{if eq .Answer "yes"}}{{.People}} said yes{{else if .Answer}}said no{{else}}no answer{{end}}</small>{{end}}</a></li>{{end}}</ul>
+<ul class="found">{{range .Found}}<li><a href="/in/{{.Code}}"><span>{{.Name}} <small>{{.Team}}{{if .Desk}}, table {{.Desk}}{{end}}</small></span>{{if .ArrivedAt}}<span class="yes">{{.Arrived}} here</span>{{else}}<small>{{if eq .Answer "yes"}}{{.People}} said yes{{else if .Answer}}said no{{else}}no answer{{end}}</small>{{end}}</a></li>{{end}}</ul>
 {{if .Q}}{{if not .Found}}<p>Nobody with this name.</p>{{end}}
 <form method="post"><label>Not on the list? <input name="name" value="{{.Q}}" maxlength="100" required></label><button>Add this guest</button></form>{{end}}
 </main></body>

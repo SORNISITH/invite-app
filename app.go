@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strings"
+	"sync"
 	"time"
 
 	authapi "github.com/SORNISITH/auth-api"
@@ -27,6 +28,7 @@ import (
 	guardapi "github.com/SORNISITH/guard-api"
 	importapi "github.com/SORNISITH/import-api"
 	jobapi "github.com/SORNISITH/job-api"
+	khqrapi "github.com/SORNISITH/khqr-api"
 	mailapi "github.com/SORNISITH/mail-api"
 	printapi "github.com/SORNISITH/print-api"
 	"github.com/gin-gonic/gin"
@@ -51,6 +53,13 @@ type app struct {
 	lists   *importapi.Module
 	mail    *mailapi.Module
 	jobs    *jobapi.Module
+	khqr    *khqrapi.Module // nil = premium only from the studio
+	price   int64           // of premium, in cents
+	key     []byte          // signs tasks and networks
+
+	counts      dbtable.Table[Count]
+	counting    sync.Mutex
+	triesPerDay int64
 }
 
 // newApp [Private]: reads the settings and connects every module.
@@ -63,7 +72,7 @@ func newApp() (*app, error) {
 	if auth.PublicBaseURL == "" {
 		auth.PublicBaseURL = "http://localhost:8080"
 	}
-	a.url = strings.TrimRight(auth.PublicBaseURL, "/")
+	a.url, a.key = strings.TrimRight(auth.PublicBaseURL, "/"), auth.SessionKey
 	if a.mail, err = newMail(strings.HasPrefix(a.url, "https://")); err != nil {
 		return nil, err
 	}
@@ -130,18 +139,25 @@ func (a *app) connect(ctx context.Context, auth authapi.Config, dsn string) erro
 	if err != nil {
 		return err
 	}
-	a.files = fileapi.New(fileapi.Config{Router: a.router, Auth: a.auth, DB: db, Dialect: dialect, Store: store, MaxFiles: 200, MaxSize: 20 << 20, DisableUI: true,
-		FilesOf: func(_ context.Context, id string) int {
+	a.files = fileapi.New(fileapi.Config{Router: a.router, Auth: a.auth, DB: db, Dialect: dialect, Store: store, MaxSize: 20 << 20, DisableUI: true,
+		FilesOf: func(ctx context.Context, id string) int {
 			if a.designer(id) {
 				return 10000
 			}
-			return 0
+			// Free accounts are not a place to store files.
+			if paid, err := a.events.Find(ctx, "WHERE user_id = ? AND premium = ?", id, true); err == nil && len(paid) > 0 {
+				return 200
+			}
+			return 30
 		},
 		Types: []string{"image/jpeg", "image/png", "image/webp", "image/svg+xml", "video/mp4", "video/webm", "audio/mpeg"}})
 	if err := a.files.Init(); err != nil {
 		return err
 	}
 	if err := a.openInvites(ctx); err != nil {
+		return err
+	}
+	if err := a.openPlans(ctx); err != nil {
 		return err
 	}
 	if err := a.openShop(store); err != nil {

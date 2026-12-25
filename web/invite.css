@@ -2,7 +2,7 @@
 @font-face{font-family:Moul;src:url(/web/moul.woff2);font-display:swap;unicode-range:U+1780-17FF,U+19E0-19FF,U+200C-200D,U+25CC}
 @font-face{font-family:Battambang;src:url(/web/battambang.woff2);font-display:swap;unicode-range:U+1780-17FF,U+19E0-19FF,U+200C-200D,U+25CC}
 @font-face{font-family:Marcellus;src:url(/web/marcellus.woff2);font-display:swap}
-:root{--day:#6e1836;--thread:color-mix(in oklab,var(--day),#ffdf9e 78%);--cloth:var(--day);--text:#fff;--soft:color-mix(in oklab,var(--day),#fff 82%)}
+body{--day:#6e1836;--thread:color-mix(in oklab,var(--day),#ffdf9e 78%);--cloth:var(--day);--text:#fff;--soft:color-mix(in oklab,var(--day),#fff 82%)}
 *{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth}
 body{margin:0;background:var(--cloth);color:var(--text);font:1.15rem/1.75 Battambang,"Noto Sans Khmer",system-ui,sans-serif;text-align:center;overflow-wrap:anywhere}
 a{color:inherit;text-underline-offset:.2em}:focus-visible{outline:.18rem solid var(--thread);outline-offset:.2rem}
@@ -28,6 +28,7 @@ section{padding:2.6rem 0}
 .choice{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;border:0;padding:0;margin:0}.choice label{position:relative;display:block}.choice input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}.choice span{display:block;border:1px solid var(--day);padding:.7rem .5rem;text-align:center;height:100%}.choice input:checked+span{background:var(--day);color:#fff}.choice input:focus-visible+span{outline:.18rem solid var(--day);outline-offset:.2rem}
 .paper form>label{display:block;margin:1.1rem 0}select,textarea{font:inherit;color:inherit;background:#fff;border:1px solid #8a7b81;padding:.5rem .7rem;width:100%;display:block}small{color:#6a5b61;font-size:1rem}
 .pass{text-align:center}.pass img{width:13rem;image-rendering:pixelated;display:block;margin:0 auto .5rem}
+h3 small{display:block;color:inherit;font:1rem/1.6 Battambang,system-ui,sans-serif}.desk{font-size:1.3rem}.desk b{font:400 2.4rem/1.3 Marcellus,serif;color:var(--day);display:block}
 .gift img{max-width:18rem;width:100%;background:#fff}
 .wishes{list-style:none;padding:0;margin:0}.wishes li{margin:0 0 1.5rem;white-space:pre-line}.wishes b{display:block;font-weight:400;color:var(--thread)}
 #music{position:fixed;right:1rem;bottom:1rem;z-index:3;padding:.5rem 1rem;border:1px solid var(--day)}
@@ -40,7 +41,7 @@ section{padding:2.6rem 0}
 .photo .paper{background:color-mix(in oklab,var(--day),#fff 92%)}
 @media(prefers-reduced-motion:no-preference){.silk .top .hem{animation:weave 1.6s cubic-bezier(.2,.7,.2,1) both}@keyframes weave{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}}
 /* line: white paper, one pen in the color of the day */
-.line{--cloth:#fff;--text:#2b2226;--thread:var(--day);--soft:#5e4f55}.line .hem{display:none}.line .btn,.line button{color:#fff}.line .btn.line{color:var(--day);background:none}
+body.line{--cloth:#fff;--text:#2b2226;--thread:var(--day);--soft:#5e4f55}.line .hem{display:none}.line .btn,.line button{color:#fff}.line .btn.line{color:var(--day);background:none}
 .line .top{justify-content:center;padding:3rem 1rem}.art{position:absolute;pointer-events:none}.frame{inset:0;width:100%;height:100%;object-fit:fill}.lotus{position:static;width:min(46vw,13rem);margin:0 auto;display:block}.art:not([src]){visibility:hidden}.line .top>div:not(.hem){margin:0 auto;padding-block:1rem}
 @media(min-width:48rem){.frame{left:50%;translate:-50%;width:auto;height:100%;aspect-ratio:9/16;max-width:100%}.line .top>div:not(.hem){max-width:min(44rem,50svh)}.line h1{font-size:clamp(2rem,5.4svh,3.4rem)}}
 /* party: loud and round */

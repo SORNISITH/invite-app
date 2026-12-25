@@ -1,0 +1,12 @@
+{{template "top" .}}
+<div class="small"><h1>Try it with one guest</h1>
+<p>No account needed. You get a real invitation with a link and a QR for one guest. It is deleted after 24 hours, or you make an account and keep it.</p>
+{{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+<form method="post" action="/try" id="try" data-work="{{.Work}}" data-bits="{{.Bits}}"><input type="hidden" name="work" value="{{.Work}}"><input type="hidden" name="answer">
+<label>What do you celebrate? <select name="kind">{{range .Kinds}}<option{{if eq . $.Kind}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>Names on the invitation <input name="names" value="{{.Names}}" maxlength="200" required placeholder="Dara &amp; Sophea"></label>
+<label>Day <input type="date" name="day" value="{{.Day}}" required></label>
+<label>Name of the guest <input name="guest" value="{{.Guest}}" maxlength="100" required placeholder="Aunt Bopha"></label>
+<button class="main">Make the invitation</button><p id="wait" role="status"></p><noscript><p class="error">Turn on JavaScript, or <a href="/register">make an account</a>.</p></noscript></form></div>
+<script src="/web/try.js" defer></script>
+{{template "end" .}}

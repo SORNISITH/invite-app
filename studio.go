@@ -98,8 +98,11 @@ func (a *app) setPremium(c *gin.Context) {
 		a.refuse(c, "Paste the link of the invitation, with /e/ inside.")
 		return
 	}
-	if _, err := find(c.Request.Context(), a.events, "WHERE id = ?", found[1]); err != nil {
+	if e, err := find(c.Request.Context(), a.events, "WHERE id = ?", found[1]); err != nil {
 		a.fail(c, err)
+		return
+	} else if e.EndsAt > 0 {
+		a.refuse(c, "This is a test without an account. The customer makes an account first.")
 		return
 	}
 	if _, err := a.events.Exec(c.Request.Context(), "UPDATE {t} SET premium = ? WHERE id = ?", c.PostForm("do") != "stop", found[1]); err != nil {

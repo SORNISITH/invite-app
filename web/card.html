@@ -2,10 +2,10 @@
 <html lang="{{$v.Lang}}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{$v.Names}}</title><link rel="stylesheet" href="/web/invite.css"></head>
 <body class="card" style="{{$v.Shade}}">
-<div class="help"><p>1. Press "Save as PDF" and choose "Save as PDF" as the printer. Turn on "Background graphics".<br>2. Order the cards and add the PDF. The size is right: 5 x 7 inches with 3 mm to cut off.</p>
+<div class="help"><p>1. Press "Save as PDF" and choose "Save as PDF" as the printer. Turn on "Background graphics".<br>2. Order the cards and add the PDF. The size is right: 5 x 7 inches with 3 mm to cut off.{{if not $v.Premium}}<br>With premium the card also has a QR that opens the invitation.{{end}}</p>
 <p class="row" style="justify-content:flex-start"><button type="button" id="save">Save as PDF</button><a class="btn" href="/print?product=invitations">Order the cards</a>{{if $v.Both}}<a href="{{.Path}}?lang={{if eq $v.Lang "km"}}en{{else}}km{{end}}">{{if eq $v.Lang "km"}}English card{{else}}Khmer card{{end}}</a>{{end}}<a href="/events/{{$v.ID}}/guests">Back</a></p></div>
 <div class="sheet"><div class="hem" aria-hidden="true"></div>
-<div><p class="kind">{{$v.Title}}</p><h1>{{$v.Names}}</h1>{{if $v.Hosts}}<p class="hosts">{{$v.Hosts}}</p>{{end}}{{if $v.Intro}}<p>{{$v.Intro}}</p>{{end}}<p class="when">{{$v.Date}}</p><p>{{$v.Place}}</p><img src="/e/{{$v.ID}}/qr.png" alt="QR"></div>
+<div><p class="kind">{{$v.Title}}</p><h1>{{$v.Names}}</h1>{{if $v.Hosts}}<p class="hosts">{{$v.Hosts}}</p>{{end}}{{if $v.Intro}}<p>{{$v.Intro}}</p>{{end}}<p class="when">{{$v.Date}}</p><p>{{$v.Place}}</p>{{if $v.Premium}}<img src="/e/{{$v.ID}}/qr.png" alt="QR">{{end}}</div>
 <div class="hem end" aria-hidden="true"></div></div>
 <script src="/web/edit.js" defer></script>
 </body>

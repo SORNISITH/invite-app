@@ -1,7 +1,8 @@
 {{template "head" .}}
 <body><main class="small">
 <h1>{{.G.Name}}</h1>
-<p>{{.G.Team}}{{if .G.Team}}, {{end}}{{if eq .G.Answer "yes"}}said yes for {{.G.People}}{{else if .G.Answer}}said no{{else}}did not answer{{end}}</p>
+<p>{{.G.Team}}{{if .G.Team}}, {{end}}{{if eq .G.Answer "yes"}}said yes for {{.G.People}}{{else if .G.Answer}}said no{{else}}did not answer{{end}}{{if .G.Parts}}. Invited only to: {{parts .G.Parts}}{{end}}</p>
+{{if .G.Desk}}<p style="font-size:1.6rem">Table <b>{{.G.Desk}}</b></p>{{end}}
 {{if .G.ArrivedAt}}<p class="yes">Saved already. You can correct it here.</p>{{end}}
 <form method="post"><input type="hidden" name="seen" value="{{.G.ArrivedAt}}">
 <label>People who came <input type="number" name="people" min="0" max="50" inputmode="numeric" required value="{{if .G.ArrivedAt}}{{.G.Arrived}}{{else if .G.People}}{{.G.People}}{{else}}1{{end}}"></label>

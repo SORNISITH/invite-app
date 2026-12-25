@@ -3,7 +3,7 @@
 <div class="hero"><div class="hem" aria-hidden="true"></div>
 <header>{{if .SignedIn}}{{else}}<a class="btn plain" style="margin-left:auto" href="/login">Sign in</a>{{end}}</header>
 <main><h1>Invite every guest by name</h1><p>Make one invitation in Khmer and English. Each guest gets a link with their own name and tells you if they come.</p>
-<p class="row"><a class="btn" href="/events/new">Make an invitation</a><a class="btn plain" href="/print">Print cards</a></p></main>
+<p class="row"><a class="btn" href="/events/new">Make an invitation</a>{{if and .Try (not .SignedIn)}}<a class="btn plain" href="/try">Try it without an account</a>{{end}}<a class="btn plain" href="/print">Print cards</a></p></main>
 <div class="hem end" aria-hidden="true"></div></div>
 <main class="can"><section><h2>The color of your day</h2><p>A Saturday wedding is plum, a Sunday is red, like the silk people wear on that day. You can also choose your own color.</p></section>
 <section><h2>You know who comes</h2><p>Guests answer on their phone. You see how many people come, and you read their wishes.</p></section>

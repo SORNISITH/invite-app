@@ -1,28 +1,31 @@
 const $ = id => document.getElementById(id), all = [...document.querySelectorAll('.people li')], list = document.querySelector('.people'), box = $('send');
-let now = null, changed = false;
-const left = () => all.filter(e => !('sent' in e.dataset) && !e.classList.contains('off'));
-const text = () => `${list.dataset.hello} ${now.dataset.name}\n${list.dataset.names}`;
+let now = null, changed = false, again = false; // again = a reminder
+const left = () => all.filter(e => again ? 'remind' in e.dataset : !('sent' in e.dataset) && !e.classList.contains('off'));
+const text = () => `${list.dataset.hello} ${now.dataset.name}\n${list.dataset.names}${again ? '\n' + list.dataset.askAgain : ''}`;
 function open(guest) {
   now = guest;
   $('s_error').textContent = '';
-  $('s_count').textContent = left().length ? `${left().length} not sent yet` : 'All links are sent';
+  $('s_count').textContent = !left().length ? 'All links are sent' : again ? `${left().length} without an answer` : `${left().length} not sent yet`;
+  $('s_sent').textContent = again ? 'Reminded, next guest' : 'Sent, next guest';
   $('s_name').textContent = guest.dataset.name; $('s_team').textContent = guest.dataset.team;
   $('s_qr').src = $('s_save').href = guest.dataset.do + '/qr.png'; $('s_save').download = guest.dataset.name + '.png';
   $('s_telegram').href = 'https://t.me/share/url?url=' + encodeURIComponent(guest.dataset.link) + '&text=' + encodeURIComponent(text());
   if (!box.open) box.showModal();
 }
-all.forEach(e => e.querySelector('.open').addEventListener('click', () => open(e)));
-$('next')?.addEventListener('click', () => { const guest = left()[0]; if (guest) open(guest); else $('next').textContent = 'All links are sent'; });
+all.forEach(e => e.querySelector('.open').addEventListener('click', () => { again = false; open(e); }));
+$('remind')?.addEventListener('click', () => { again = true; const guest = left()[0]; if (guest) open(guest); });
+$('next')?.addEventListener('click', () => { again = false; const guest = left()[0]; if (guest) open(guest); else $('next').textContent = 'All links are sent'; });
 $('find')?.addEventListener('input', event => { const q = event.target.value.trim().toLowerCase(); all.forEach(e => { e.hidden = !(e.dataset.name + ' ' + e.dataset.team).toLowerCase().includes(q); }); });
 $('s_share').hidden = !navigator.share;
 $('s_share').addEventListener('click', () => navigator.share({ text: text(), url: now.dataset.link }).catch(() => {}));
 $('s_copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(now.dataset.link); $('s_copy').textContent = 'Copied'; } catch { prompt('Copy the link', now.dataset.link); } setTimeout(() => { $('s_copy').textContent = 'Copy the link'; }, 1500); });
 $('s_sent').addEventListener('click', async () => {
   try {
-    const answer = await fetch(now.dataset.do, { method: 'POST', body: new URLSearchParams({ do: 'sent' }) });
+    const answer = await fetch(now.dataset.do, { method: 'POST', body: new URLSearchParams({ do: again ? 'reminded' : 'sent' }) });
     if (!answer.ok) throw 0;
   } catch { $('s_error').textContent = 'Not saved, try again.'; return; }
-  now.dataset.sent = ''; changed = true;
+  if (again) delete now.dataset.remind; else now.dataset.sent = '';
+  changed = true;
   const guest = left()[0];
   if (guest) open(guest); else box.close();
 });

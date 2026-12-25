@@ -9,6 +9,7 @@ else {
   card?.setAttribute('wait', '');
   letter.querySelector('button').addEventListener('click', () => {
     try { sessionStorage.setItem('open ' + location.pathname, '1'); } catch {}
+    if (location.pathname.startsWith('/i/')) fetch(location.pathname + '/seen', { method: 'POST', keepalive: true }).catch(() => {}); // the tap and not the page: chats open links too
     letter.classList.add('open');
     document.querySelector('audio')?.play().then(() => { music.textContent = music.dataset.stop; }).catch(() => {});
     setTimeout(() => { letter.classList.add('gone'); document.documentElement.classList.remove('shut'); begin(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 900);

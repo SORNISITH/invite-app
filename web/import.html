@@ -4,5 +4,6 @@
 <form method="post" action="/events/{{.V.ID}}/guests"><div class="scroll"><table class="check"><thead><tr><th></th><th>Name</th><th>Group</th><th>People</th><th></th></tr></thead><tbody>
 {{range $i, $r := .Rows}}<tr><td><input type="checkbox" name="pick" value="{{$i}}" aria-label="Add {{.Name}}"{{if not .Problem}} checked{{end}}></td><td><input name="name" value="{{.Name}}" aria-label="Name"></td><td><input name="group" value="{{.Group}}" aria-label="Group"></td><td><input name="seats" value="{{.Seats}}" inputmode="numeric" aria-label="People"></td><td class="no">{{.Problem}}</td></tr>{{end}}
 </tbody></table></div>
+{{if .V.Parts}}<fieldset class="parts"><legend>Invited to</legend>{{range .V.Parts}}<label><input type="checkbox" name="part" value="{{.}}" checked>{{.}}</label>{{end}}</fieldset>{{end}}
 <p class="row"><button class="main">Add the guests with a tick</button><a href="/events/{{.V.ID}}/guests">Back</a></p></form>
 {{template "end" .}}
