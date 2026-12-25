@@ -2,9 +2,9 @@ package main
 
 import (
 	"context"
-	appkit "github.com/SORNISITH/app-kit"
 	"io"
 
+	appkit "github.com/SORNISITH/app-kit"
 	fileapi "github.com/SORNISITH/file-api"
 	printapi "github.com/SORNISITH/print-api"
 	printui "github.com/SORNISITH/print-ui"
@@ -36,4 +36,13 @@ func (a *app) openShop(store fileapi.Store) error {
 		UI: printui.New(printui.Config{Title: a.Name}),
 	})
 	return a.prints.Init()
+}
+
+// printFiles [Private]: returns the names of the print files in the storage, for the backup.
+func (a *app) printFiles(ctx context.Context) ([]string, error) {
+	ids, err := a.prints.Files(ctx)
+	for i := range ids {
+		ids[i] = "print-" + ids[i]
+	}
+	return ids, err
 }

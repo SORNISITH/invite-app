@@ -35,17 +35,17 @@ replace github.com/SORNISITH/print-api => ../print-api
 replace github.com/SORNISITH/print-ui => ../print-ui
 
 require (
-	github.com/SORNISITH/app-kit v0.1.0
-	github.com/SORNISITH/auth-api v0.4.1
+	github.com/SORNISITH/app-kit v0.2.0
+	github.com/SORNISITH/auth-api v0.5.0
 	github.com/SORNISITH/card-design-api v0.3.0
 	github.com/SORNISITH/card-design-ui v0.5.0
 	github.com/SORNISITH/db-table v0.2.0
-	github.com/SORNISITH/file-api v0.4.0
+	github.com/SORNISITH/file-api v0.5.0
 	github.com/SORNISITH/guard-api v0.3.0
 	github.com/SORNISITH/import-api v0.1.0
 	github.com/SORNISITH/khqr-api v0.3.0
 	github.com/SORNISITH/mail-api v0.3.0
-	github.com/SORNISITH/print-api v0.2.1
+	github.com/SORNISITH/print-api v0.3.0
 	github.com/SORNISITH/print-ui v0.4.0
 	github.com/gin-gonic/gin v1.12.0
 	rsc.io/qr v0.2.0

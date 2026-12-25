@@ -82,7 +82,7 @@ func (a *app) connect(ctx context.Context) error {
 		_, err := a.prints.Clean(ctx, 60*24*time.Hour)
 		return err
 	})
-	return a.Start(a.files)
+	return a.Start(a.files, a.printFiles)
 }
 
 // deleteUserData [Private]: deletes the events, guests and files of an account.

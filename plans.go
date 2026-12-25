@@ -420,7 +420,7 @@ func (a *app) remindHosts(ctx context.Context, now time.Time) error {
 	}
 	emails := map[string]string{}
 	for _, u := range users {
-		emails[u.ID] = u.Email
+		emails[u.ID] = u.ContactEmail()
 	}
 	for _, e := range events {
 		open, findError := a.guests.Find(ctx, "WHERE event_id = ? AND answer = '' AND sent_at > ? AND closed = ?", e.ID, 0, false)
