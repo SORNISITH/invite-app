@@ -31,6 +31,8 @@ var texts = map[string]string{
 	"Wishes":                               "សារជូនពរពីភ្ញៀវ",
 	"Send a gift":                          "ចំណងដៃតាម KHQR",
 	"Scan it with your bank app":           "ស្កេនជាមួយកម្មវិធីធនាគាររបស់អ្នក",
+	"Tap to open":                          "ចុចដើម្បីបើក",
+	"You are invited":                      "អ្នកត្រូវបានអញ្ជើញ",
 	"Play the music":                       "ចាក់តន្ត្រី",
 	"Stop the music":                       "បញ្ឈប់តន្ត្រី",
 }

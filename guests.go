@@ -16,7 +16,7 @@ import (
 )
 
 // totals [Private]: the numbers above the guest list.
-type totals struct{ Guests, Yes, People, No, Open, Arrived, USD, KHR int64 }
+type totals struct{ Guests, Sent, Yes, People, No, Open, Arrived, USD, KHR int64 }
 
 // guestList [Route]: GET /events/:id/guests
 func (a *app) guestList(c *gin.Context) {
@@ -46,11 +46,14 @@ func (a *app) guestList(c *gin.Context) {
 		default:
 			sum.Open++
 		}
+		if g.SentAt > 0 {
+			sum.Sent++
+		}
 		sum.Arrived += g.Arrived
 		sum.USD += g.GiftUSD
 		sum.KHR += g.GiftKHR
 	}
-	a.show(c, http.StatusOK, "guests.html", gin.H{"Title": "Guests", "V": view(e, "en"), "Rows": rows, "Sum": sum, "Door": a.url + "/door/" + e.Door})
+	a.show(c, http.StatusOK, "guests.html", gin.H{"Title": "Guests", "V": view(e, "en"), "Closed": e.closed(), "Chat": view(e, language(c, e)), "Rows": rows, "Sum": sum, "Door": a.url + "/door/" + e.Door})
 }
 
 // parseGuests [Private]: reads one guest in each line: "Sok Dara, Family, 4".
@@ -68,16 +71,31 @@ func parseGuests(text, event string) ([]Guest, error) {
 		if g.Name == "" {
 			continue
 		}
-		if seats := strings.TrimSpace(parts[2]); seats != "" {
-			n, err := strconv.ParseInt(seats, 10, 64)
-			if err != nil || n < 1 || n > 50 {
-				return nil, badInput(g.Name + ": the number of people is 1 to 50.")
-			}
-			g.Seats = n
+		if err := g.setSeats(parts[2]); err != nil {
+			return nil, err
 		}
 		guests = append(guests, g)
 	}
 	return guests, nil
+}
+
+// setSeats [Private]: reads the number of people, also in Khmer digits; "" keeps the number.
+func (g *Guest) setSeats(text string) error {
+	text = strings.Map(func(r rune) rune {
+		if r >= '០' && r <= '៩' {
+			return r - '០' + '0'
+		}
+		return r
+	}, strings.TrimSpace(text))
+	if text == "" {
+		return nil
+	}
+	n, err := strconv.ParseInt(text, 10, 64)
+	if err != nil || n < 1 || n > 50 {
+		return badInput(g.Name + ": the number of people is 1 to 50.")
+	}
+	g.Seats = n
+	return nil
 }
 
 // addGuests [Route]: POST /events/:id/guests
@@ -88,6 +106,9 @@ func (a *app) addGuests(c *gin.Context) {
 	}
 	ctx := c.Request.Context()
 	guests, err := parseGuests(c.PostForm("guests"), e.ID)
+	if picked := c.PostFormArray("pick"); len(picked) > 0 && err == nil {
+		guests, err = pickedGuests(c, picked, e.ID)
+	}
 	if err == nil {
 		old, findError := a.guests.Find(ctx, "WHERE event_id = ?", e.ID)
 		if err = findError; err == nil && len(old)+len(guests) > maxGuests {
@@ -122,6 +143,14 @@ func (a *app) changeGuest(c *gin.Context) {
 	switch c.PostForm("do") {
 	case "delete":
 		_, err = a.guests.Exec(c.Request.Context(), "DELETE FROM {t} WHERE code = ? AND event_id = ?", c.Param("code"), e.ID)
+	case "close", "open":
+		_, err = a.guests.Exec(c.Request.Context(), "UPDATE {t} SET closed = ? WHERE code = ? AND event_id = ?", c.PostForm("do") == "close", c.Param("code"), e.ID)
+	case "sent", "unsent":
+		sent := int64(0)
+		if c.PostForm("do") == "sent" {
+			sent = time.Now().UnixMilli()
+		}
+		_, err = a.guests.Exec(c.Request.Context(), "UPDATE {t} SET sent_at = ? WHERE code = ? AND event_id = ?", sent, c.Param("code"), e.ID)
 	case "hide", "unhide":
 		_, err = a.guests.Exec(c.Request.Context(), "UPDATE {t} SET hidden = ? WHERE code = ? AND event_id = ?", c.PostForm("do") == "hide", c.Param("code"), e.ID)
 	}
@@ -235,7 +264,7 @@ func (a *app) atDoor(c *gin.Context) (Guest, Event, bool) {
 		a.fail(c, err)
 		return g, e, false
 	}
-	if door, _ := c.Cookie("door"); door != e.Door && !a.owner(c, e) {
+	if door, _ := c.Cookie("door"); door != e.Door && !a.mayEdit(c, e) {
 		// The guest has opened the own code.
 		c.Redirect(http.StatusSeeOther, "/i/"+g.Code)
 		return g, e, false

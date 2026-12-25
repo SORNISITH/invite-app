@@ -1,0 +1,5 @@
+/* Royal: titles, Text: everything else. Khmer and English letters share one name. */
+@font-face{font-family:Royal;src:url(/web/marcellus.woff2);font-display:swap}
+@font-face{font-family:Royal;src:url(/web/moul.woff2);font-display:swap;unicode-range:U+1780-17FF,U+19E0-19FF,U+200C-200D,U+25CC}
+@font-face{font-family:Text;src:url(/web/battambang.woff2);font-display:swap;unicode-range:U+1780-17FF,U+19E0-19FF,U+200C-200D,U+25CC}
+@font-face{font-family:Text;src:local("Segoe UI"),local("Roboto"),local("Ubuntu"),local("Helvetica Neue"),local("Arial");unicode-range:U+0-24F,U+1E00-20CF}

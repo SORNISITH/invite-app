@@ -19,11 +19,13 @@ import (
 	authpermui "github.com/SORNISITH/auth-perm-ui"
 	authui "github.com/SORNISITH/auth-ui"
 	backupapi "github.com/SORNISITH/backup-api"
+	carddesignapi "github.com/SORNISITH/card-design-api"
 	dbconnector "github.com/SORNISITH/db-connector"
 	dbtable "github.com/SORNISITH/db-table"
 	errorui "github.com/SORNISITH/error-ui"
 	fileapi "github.com/SORNISITH/file-api"
 	guardapi "github.com/SORNISITH/guard-api"
+	importapi "github.com/SORNISITH/import-api"
 	jobapi "github.com/SORNISITH/job-api"
 	mailapi "github.com/SORNISITH/mail-api"
 	printapi "github.com/SORNISITH/print-api"
@@ -45,6 +47,8 @@ type app struct {
 	prints  *printapi.Module
 	events  dbtable.Table[Event]
 	guests  dbtable.Table[Guest]
+	cards   *carddesignapi.Module
+	lists   *importapi.Module
 	mail    *mailapi.Module
 	jobs    *jobapi.Module
 }
@@ -126,8 +130,14 @@ func (a *app) connect(ctx context.Context, auth authapi.Config, dsn string) erro
 	if err != nil {
 		return err
 	}
-	a.files = fileapi.New(fileapi.Config{Router: a.router, Auth: a.auth, DB: db, Dialect: dialect, Store: store, MaxFiles: 200, DisableUI: true,
-		Types: []string{"image/jpeg", "image/png", "image/webp", "audio/mpeg"}})
+	a.files = fileapi.New(fileapi.Config{Router: a.router, Auth: a.auth, DB: db, Dialect: dialect, Store: store, MaxFiles: 200, MaxSize: 20 << 20, DisableUI: true,
+		FilesOf: func(_ context.Context, id string) int {
+			if a.designer(id) {
+				return 10000
+			}
+			return 0
+		},
+		Types: []string{"image/jpeg", "image/png", "image/webp", "image/svg+xml", "video/mp4", "video/webm", "audio/mpeg"}})
 	if err := a.files.Init(); err != nil {
 		return err
 	}
@@ -229,6 +239,11 @@ func (a *app) deleteUserData(ctx context.Context, user authapi.User) error {
 	err = errors.Join(err, listError)
 	for _, f := range files {
 		err = errors.Join(err, a.files.Delete(ctx, f.ID))
+	}
+	for _, e := range events {
+		if e.Premium {
+			a.dropFiles(ctx, user.ID, e)
+		}
 	}
 	return err
 }

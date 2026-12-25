@@ -1,6 +1,6 @@
 # invite-app: Online invitations with a guest list
 
-Make invitations in Khmer and English for weddings, birthdays and other events. Every guest gets a link with their own name, answers on the phone and is checked in at the entrance. Printed cards can be ordered in the print shop that is inside.
+Make invitations in Khmer and English for weddings, birthdays and other events. Every guest gets a link and a QR with their own name, opens an envelope and answers on the phone. Users design the card by themselves, premium customers get help from your studio. Printed cards can be ordered in the print shop that is inside.
 
 ![Invitation](screenshot.png)
 
@@ -36,7 +36,10 @@ make seed # in a second terminal: an example, prints its link
 | File | Change |
 | --- | --- |
 | `texts.go` | fixed words in Khmer, colors of the days |
-| `web/invite.html` `web/invite.css` | designs `silk` and `photo`, printed card |
+| `web/invite.html` `web/invite.css` | envelope, designs `silk` `photo` `line` `party`, printed card |
+| `cards.go` | first card of the designer, titles of the columns for the import |
+| `studio.go` | premium customers |
+| `web/guests.js` | sending the links, picture for chats |
 | `web/app.css` | pages of the host |
 | `shop.go` | products and prices of the print shop |
 | `invite.go` | events and guests; a new field with a `db` tag becomes a column |
@@ -62,11 +65,38 @@ make seed # in a second terminal: an example, prints its link
 | `GET` | `/e/:id` `/e/:id/event.ics` `/e/:id/qr.png` | invitation without a name, calendar file, QR |
 | `GET` `POST` | `/events` `/events/:id` | own invitations |
 | `GET` `POST` | `/events/:id/guests` | guest list, answers, gifts |
+| `POST` | `/events/:id/import` | list from Excel, CSV or contacts, to check it |
+| `GET` | `/events/:id/guests/:code/qr.png` | QR with the link of one guest |
+| `POST` | `/events/:id/state` `/events/:id/preview` | closes or opens the links; picture for chats |
+| `GET` | `/cards/:id` | card designer |
+| `GET` `POST` | `/studio` | premium customers and their login links |
+| `GET` | `/e/:id/preview.png` | simple picture for chats |
 | `GET` | `/events/:id/guests.csv` `/events/:id/card` | table, card for the printer |
 | `GET` `POST` | `/door/:secret` `/in/:code` | entrance: search or scan, save people and gift |
 | `GET` | `/print` `/print/order` `/print/admin` | print shop |
 
+## Normal and premium
+
+| | Normal | Premium |
+| --- | --- | --- |
+| Starts | makes an account | you add the email on `/studio` and send the login link, it works once in 7 days |
+| Design | card designer, free parts and templates | also premium parts and templates, and you can design it |
+| Guests | by hand or from a file | also by you |
+| Links | the host sends them one by one | the same |
+
+- You are a designer with the role `root`, or give another role the permission `invites` / `manage` on `/admin/roles`.
+- An old premium template: open the shelf in the card designer and choose "Everybody".
+
+| State of a link | Guests see | Data |
+| --- | --- | --- |
+| open | the invitation | kept |
+| closed: one guest, all, or some days after the event | "This invitation is closed" | kept |
+| deleted | not found | deleted |
+
 ## Limits
+
+- Chats keep a picture they have shown already. After closing, uploaded pictures can still be opened by a person who has their exact address.
+- The picture for chats is drawn when the host opens the guest list after a change.
 
 - Until the template has a release: the modules in the `replace` lines of `go.mod` must be next to this folder.
 - The Khmer texts need a check by a Khmer speaker before real use.
@@ -75,5 +105,5 @@ make seed # in a second terminal: an example, prints its link
 - Who has the link of a guest can answer for this guest.
 - Music: only files you are allowed to use.
 - 20 invitations for each account, 2000 guests for each invitation.
-- Deleting an invitation does not delete its pictures, deleting the account does.
+- Videos: MP4 or WebM up to 20 MB, no `.mov`.
 - Fonts of others: [THIRD_PARTY.md](THIRD_PARTY.md). MinIO has the license AGPL-3.0; it runs as its own program and is not changed.

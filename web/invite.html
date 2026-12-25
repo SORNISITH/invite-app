@@ -4,13 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{$v.Title}}: {{$v.Names}}</title>
-<meta property="og:title" content="{{$v.Title}}: {{$v.Names}}"><meta property="og:description" content="{{$v.Date}}">{{if $v.Cover}}<meta property="og:image" content="{{.URL}}{{small $v.Cover}}">{{end}}
-<link rel="stylesheet" href="/web/invite.css">
+<meta property="og:title" content="{{$v.Title}}: {{$v.Names}}"><meta property="og:description" content="{{if .G}}{{$v.T "Dear"}} {{.G.Name}}. {{end}}{{$v.Date}}{{if $v.Place}}, {{$v.Place}}{{end}}"><meta property="og:type" content="website"><meta property="og:url" content="{{.URL}}{{.Path}}">
+<meta property="og:image" content="{{.URL}}{{if $v.Preview}}{{$v.Preview}}{{else if $v.Cover}}{{small $v.Cover}}{{else}}/e/{{$v.ID}}/preview.png{{end}}">{{if not (and $v.Cover (not $v.Preview))}}<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">{{end}}<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/web/fonts.css"><link rel="stylesheet" href="/web/invite.css">
 </head>
 <body class="{{$v.Design}}" style="{{$v.Shade}}">
+{{if .Closed}}<p class="closed">Closed: only you can see this page.</p>{{end}}
+<div id="letter" hidden><button type="button"><span class="envelope"><span class="inside"></span><span class="front"></span><span class="flap"></span><span class="seal" aria-hidden="true"></span></span><small>{{if .G}}{{$v.T "Dear"}}{{else}}{{$v.T "You are invited"}}{{end}}</small><b>{{if .G}}{{.G.Name}}{{else}}{{$v.Names}}{{end}}</b><span class="tap">{{$v.T "Tap to open"}}</span></button></div>
+<script>(function(){var k="open "+location.pathname;try{if(sessionStorage.getItem(k)||location.hash||/lang=/.test(location.search))return}catch(e){}document.getElementById("letter").hidden=false;document.documentElement.classList.add("shut")})()</script>
 {{if $v.Both}}{{if eq $v.Lang "km"}}<a class="lang" lang="en" href="{{.Path}}?lang=en">English</a>{{else}}<a class="lang" lang="km" href="{{.Path}}?lang=km">ខ្មែរ</a>{{end}}{{end}}
-<div class="top{{if not $v.Cover}} bare{{end}}">
+{{if .Card}}<div class="own-card">{{.Card}}<a class="more" href="#more" aria-label="{{$v.T "Program"}}"></a></div>{{else}}<div class="top{{if not $v.Cover}} bare{{end}}">
 <div class="hem" aria-hidden="true"></div>
+{{if eq $v.Design "line"}}<img class="art frame" data-art="/cards/art/frame.svg?c={{$v.Ink}}" alt=""><img class="art lotus" data-art="/cards/art/lotus.svg?c={{$v.Ink}}" alt="">{{else if eq $v.Design "party"}}<img class="art rain" data-art="/cards/art/confetti.svg?c=ff5a4f" alt=""><img class="art balloons" data-art="/cards/art/balloons.svg?c=ff5a4f" alt="">{{end}}
 {{if and $v.Cover (eq $v.Design "photo")}}<img class="cover" src="{{big $v.Cover}}" alt="">{{end}}
 <div>
 <p class="kind">{{$v.Title}}</p>
@@ -20,10 +25,10 @@
 <p class="when">{{$v.Date}}</p>{{if $v.Left}}<p class="left">{{$v.Left}}</p>{{end}}
 </div>
 <div class="hem end" aria-hidden="true"></div>
-</div>
-<main>
+</div>{{end}}
+<main id="more">
 {{if $v.Intro}}<p class="intro">{{$v.Intro}}</p>{{end}}
-{{if and $v.Cover (eq $v.Design "silk")}}<img src="{{big $v.Cover}}" alt="" style="width:100%;display:block;margin:1.5rem 0">{{end}}
+{{if and $v.Cover (ne $v.Design "photo")}}<img src="{{big $v.Cover}}" alt="" style="width:100%;display:block;margin:1.5rem 0">{{end}}
 {{if $v.Program}}<section><h2>{{$v.T "Program"}}</h2><dl class="program">{{range $v.Program}}{{if .Time}}<dt>{{.Time}}</dt><dd>{{.Text}}</dd>{{else}}</dl><h3 class="kind">{{.Text}}</h3><dl class="program">{{end}}{{end}}</dl></section>{{end}}
 <section>{{if $v.Place}}<h2>{{$v.T "Place"}}</h2><p>{{$v.Place}}</p>{{end}}
 <p class="row">{{if $v.Map}}<a class="btn" href="{{$v.MapLink}}" target="_blank" rel="noopener noreferrer">{{$v.T "Open the map"}}</a>{{end}}<a class="btn line" href="/e/{{$v.ID}}/event.ics?lang={{$v.Lang}}">{{$v.T "Add to my calendar"}}</a></p></section>

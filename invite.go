@@ -35,8 +35,9 @@ var (
 	}).ParseFS(webFS, "web/*.html"))
 	colorText = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 	kinds     = []string{"Wedding", "Engagement", "Birthday", "Housewarming", "Event"}
-	designs   = []string{"silk", "photo"}
+	designs   = []string{"silk", "photo", "line", "party", "own"}
 	errGone   = errors.New("not found")
+	errClosed = errors.New("closed")
 )
 
 const exampleProgram = "# Morning | ពេលព្រឹក\n07:00 | Groom's procession | ពិធីហែជំនូន\n09:00 | Hair cutting | ពិធីកាត់សក់\n11:00 | Tying the wrists | ពិធីសំពះផ្ទឹម\n# Evening | ពេលល្ងាច\n17:00 | Welcome and dinner | ទទួលភ្ញៀវ និងពិសាភោជនាហារ"
@@ -70,6 +71,10 @@ type Event struct {
 	Music     string `db:"music,size=500"`
 	Gift      string `db:"gift,size=500"` // picture of the KHQR
 	Door      string `db:"door,size=40,index"`
+	Preview   string `db:"preview,size=500"` // picture for chats, made by the browser of the host
+	Premium   bool   `db:"premium"`          // the shop helps with design and guests
+	Hidden    bool   `db:"hidden"`           // guests cannot open it, the data stays
+	CloseIn   int64  `db:"close_in"`         // days after the event until it is hidden, 0 = never
 	CreatedAt int64  `db:"created_at"`
 }
 
@@ -90,6 +95,8 @@ type Guest struct {
 	GiftNote   string `db:"gift_note,size=200"`
 	AnsweredAt int64  `db:"answered_at"`
 	ArrivedAt  int64  `db:"arrived_at"`
+	Closed     bool   `db:"closed"`  // only this link is off
+	SentAt     int64  `db:"sent_at"` // the host has sent the link
 	CreatedAt  int64  `db:"created_at"`
 }
 
@@ -101,16 +108,19 @@ func (a *app) openInvites(ctx context.Context) error {
 	if err := errors.Join(a.events.Sync(ctx), a.guests.Sync(ctx)); err != nil {
 		return err
 	}
+	a.newCards()
 	r := a.router
 	r.GET("/", func(c *gin.Context) { a.show(c, http.StatusOK, "home.html", gin.H{"Title": a.name}) })
 	r.GET("/robots.txt", func(c *gin.Context) {
-		c.String(http.StatusOK, "User-agent: *\nDisallow: /i/\nDisallow: /e/\nDisallow: /events\n")
+		// Chats must open invitations to show the picture, search engines read "noindex" there.
+		c.String(http.StatusOK, "User-agent: *\nDisallow: /events\nDisallow: /studio\n")
 	})
-	for _, name := range []string{"app.css", "invite.css", "invite.js", "edit.js", "moul.woff2", "battambang.woff2", "marcellus.woff2"} {
+	for _, name := range []string{"app.css", "invite.css", "invite.js", "edit.js", "guests.js", "fonts.css", "moul.woff2", "battambang.woff2", "marcellus.woff2"} {
 		r.GET("/web/"+name, func(c *gin.Context) {
 			c.Header("Cache-Control", "no-cache")
 			if strings.HasSuffix(name, ".woff2") {
 				c.Header("Cache-Control", "public, max-age=2592000")
+				c.Header("Access-Control-Allow-Origin", "*") // own code of a card runs in a closed frame
 			}
 			c.FileFromFS("web/"+name, http.FS(webFS))
 		})
@@ -118,6 +128,7 @@ func (a *app) openInvites(ctx context.Context) error {
 	r.GET("/e/:id", a.openInvite)
 	r.GET("/e/:id/event.ics", a.calendar)
 	r.GET("/e/:id/qr.png", func(c *gin.Context) { a.sendQR(c, "/e/"+c.Param("id")) })
+	r.GET("/e/:id/preview.png", a.simplePreview)
 	r.GET("/i/:code", a.guestInvite)
 	r.POST("/i/:code", guardapi.Limit(20, 20), a.answer)
 	r.GET("/i/:code/qr.png", a.guestQR)
@@ -130,13 +141,17 @@ func (a *app) openInvites(ctx context.Context) error {
 	host.GET("/:id", a.editEvent)
 	host.POST("/:id", a.saveEvent)
 	host.POST("/:id/delete", a.removeEvent)
+	host.POST("/:id/state", a.changeState)
+	host.POST("/:id/preview", a.savePreview)
+	host.POST("/:id/import", a.importGuests)
 	host.POST("/:id/door", a.newDoor)
 	host.GET("/:id/card", a.card)
 	host.GET("/:id/guests", a.guestList)
 	host.POST("/:id/guests", a.addGuests)
 	host.POST("/:id/guests/:code", a.changeGuest)
+	host.GET("/:id/guests/:code/qr.png", a.linkQR)
 	host.GET("/:id/guests.csv", a.exportGuests)
-	return nil
+	return errors.Join(a.lists.Init(), a.cards.Init(), a.openStudio())
 }
 
 // group [Private]: 1200000 -> "1,200,000".
@@ -192,7 +207,7 @@ func (a *app) show(c *gin.Context, status int, name string, view gin.H) {
 	_, signedIn := a.auth.CurrentUser(c)
 	view["App"], view["URL"], view["SignedIn"] = a.name, a.url, signedIn
 	if user, ok := a.auth.CurrentUser(c); ok {
-		view["Shop"] = a.perms.Can(user.ID, "print", "manage")
+		view["Shop"], view["Studio"] = a.perms.Can(user.ID, "print", "manage"), a.designer(user.ID)
 	}
 	var page strings.Builder
 	if err := pages.ExecuteTemplate(&page, name, view); err != nil {
@@ -211,6 +226,8 @@ func (a *app) fail(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, errGone):
 		a.show(c, http.StatusNotFound, "message.html", gin.H{"Title": "Not found", "Text": "Check the link, or ask the person who sent it."})
+	case errors.Is(err, errClosed):
+		a.show(c, http.StatusGone, "message.html", gin.H{"Title": "This invitation is closed", "Text": "ធៀបនេះត្រូវបានបិទ។ Ask the person who sent it."})
 	case errors.As(err, &bad):
 		a.show(c, http.StatusBadRequest, "message.html", gin.H{"Title": "Not saved", "Text": bad.Error() + " Go back, your text is still there."})
 	default:
@@ -236,6 +253,7 @@ type invitation struct {
 	Program  []line // without Time = a heading
 	Both     bool   // has texts in both languages
 	Shade    template.CSS
+	Ink      string // "6e1836", for the drawings
 	HasDate  bool
 	MapLink  template.URL
 	PhotoSet []string
@@ -285,6 +303,7 @@ func view(e Event, lang string) invitation {
 	if lang == "km" {
 		v.Date, v.Left = khmerDigits(v.Date), khmerDigits(v.Left)
 	}
+	v.Ink = color[1:]
 	v.Shade = template.CSS("--day:" + color) // only #rrggbb is ever saved
 	for text := range strings.SplitSeq(e.Program, "\n") {
 		parts := strings.Split(text, "|")
@@ -336,11 +355,35 @@ func language(c *gin.Context, e Event) string {
 // openInvite [Route]: GET /e/:id
 func (a *app) openInvite(c *gin.Context) {
 	e, err := find(c.Request.Context(), a.events, "WHERE id = ?", c.Param("id"))
+	if err == nil && e.closed() && !a.mayEdit(c, e) {
+		err = errClosed
+	}
 	if err != nil {
 		a.fail(c, err)
 		return
 	}
-	a.show(c, http.StatusOK, "invite.html", gin.H{"V": view(e, language(c, e)), "Path": "/e/" + e.ID})
+	a.showInvite(c, e, Guest{}, gin.H{"Path": "/e/" + e.ID, "Closed": e.closed()})
+}
+
+// closed [Private]: reports if guests cannot open the invitation any more.
+func (e Event) closed() bool {
+	day, err := time.ParseInLocation(time.DateOnly, e.Day, time.Local)
+	return e.Hidden || e.CloseIn > 0 && err == nil && time.Now().After(day.AddDate(0, 0, int(e.CloseIn)+1))
+}
+
+// showInvite [Private]: shows the invitation in its design.
+func (a *app) showInvite(c *gin.Context, e Event, g Guest, page gin.H) {
+	v := view(e, language(c, e))
+	if e.Design == "own" {
+		card, err := a.cards.Show(c.Request.Context(), e.ID, cardValues(v, g.Name))
+		if err != nil {
+			a.fail(c, err)
+			return
+		}
+		page["Card"] = card
+	}
+	page["V"] = v
+	a.show(c, http.StatusOK, "invite.html", page)
 }
 
 // guest [Private]: returns the guest of a link and the event.
@@ -356,6 +399,10 @@ func (a *app) guest(ctx context.Context, code string) (Guest, Event, error) {
 // guestInvite [Route]: GET /i/:code
 func (a *app) guestInvite(c *gin.Context) {
 	g, e, err := a.guest(c.Request.Context(), c.Param("code"))
+	closed := g.Closed || e.closed()
+	if err == nil && closed && !a.mayEdit(c, e) {
+		err = errClosed
+	}
 	var wishes []Guest
 	if err == nil {
 		wishes, err = a.guests.Find(c.Request.Context(), "WHERE event_id = ? AND wish <> '' AND hidden = ? ORDER BY answered_at DESC, code LIMIT 60", e.ID, false)
@@ -371,12 +418,15 @@ func (a *app) guestInvite(c *gin.Context) {
 	for i := range seats {
 		seats[i] = int64(i + 1)
 	}
-	a.show(c, http.StatusOK, "invite.html", gin.H{"V": view(e, language(c, e)), "G": g, "Seats": seats, "Wishes": wishes, "Path": "/i/" + g.Code})
+	a.showInvite(c, e, g, gin.H{"G": g, "Seats": seats, "Wishes": wishes, "Path": "/i/" + g.Code, "Closed": closed})
 }
 
 // answer [Route]: POST /i/:code
 func (a *app) answer(c *gin.Context) {
-	g, _, err := a.guest(c.Request.Context(), c.Param("code"))
+	g, e, err := a.guest(c.Request.Context(), c.Param("code"))
+	if err == nil && (g.Closed || e.closed()) {
+		err = errClosed
+	}
 	wish, yes := c.PostForm("wish"), c.PostForm("answer")
 	if err == nil {
 		err = clean("The wish", &wish, 500)
@@ -427,6 +477,9 @@ func (a *app) sendQR(c *gin.Context, path string) {
 // calendar [Route]: GET /e/:id/event.ics
 func (a *app) calendar(c *gin.Context) {
 	e, err := find(c.Request.Context(), a.events, "WHERE id = ?", c.Param("id"))
+	if err == nil && e.closed() {
+		err = errClosed
+	}
 	day, dateErr := time.Parse(time.DateOnly, e.Day)
 	if err == nil && dateErr != nil {
 		err = errGone
@@ -448,10 +501,18 @@ func (a *app) calendar(c *gin.Context) {
 	c.Data(http.StatusOK, "text/calendar; charset=utf-8", []byte(strings.Join(lines, "\r\n")))
 }
 
-// mine [Private]: returns an event of the signed-in user, or answers 404.
+// mayEdit [Private]: reports if the visitor is the host, or a designer and the event is premium.
+func (a *app) mayEdit(c *gin.Context, e Event) bool {
+	user, ok := a.auth.CurrentUser(c)
+	return ok && (user.ID == e.UserID || e.Premium && a.designer(user.ID))
+}
+
+// mine [Private]: returns an event that the visitor may edit, or answers 404.
 func (a *app) mine(c *gin.Context) (Event, bool) {
-	user, _ := a.auth.CurrentUser(c)
-	e, err := find(c.Request.Context(), a.events, "WHERE id = ? AND user_id = ?", c.Param("id"), user.ID)
+	e, err := find(c.Request.Context(), a.events, "WHERE id = ?", c.Param("id"))
+	if err == nil && !a.mayEdit(c, e) {
+		err = errGone
+	}
 	if err != nil {
 		a.fail(c, err)
 		return e, false
@@ -548,6 +609,8 @@ func (a *app) saveEvent(c *gin.Context) {
 		"place": &e.Place, "place_km": &e.PlaceKm, "map": &e.Map, "program": &e.Program, "cover": &e.Cover, "photos": &e.Photos, "music": &e.Music, "gift": &e.Gift} {
 		*field = c.PostForm(name)
 	}
+	e.CloseIn, _ = strconv.ParseInt(c.PostForm("close_in"), 10, 64)
+	e.CloseIn = min(max(e.CloseIn, 0), 3650)
 	if e.Color = ""; c.PostForm("own_color") == "yes" {
 		e.Color = c.PostForm("color")
 	}
@@ -570,14 +633,18 @@ func (a *app) saveEvent(c *gin.Context) {
 		}
 	} else {
 		_, err = a.events.Exec(ctx, `UPDATE {t} SET kind = ?, design = ?, color = ?, names = ?, names_km = ?, hosts = ?, hosts_km = ?, intro = ?, intro_km = ?, day = ?, clock = ?, place = ?, place_km = ?,
-			map = ?, program = ?, cover = ?, photos = ?, music = ?, gift = ? WHERE id = ?`, e.Kind, e.Design, e.Color, e.Names, e.NamesKm, e.Hosts, e.HostsKm, e.Intro, e.IntroKm, e.Day, e.Clock, e.Place, e.PlaceKm,
-			e.Map, e.Program, e.Cover, e.Photos, e.Music, e.Gift, e.ID)
+			map = ?, program = ?, cover = ?, photos = ?, music = ?, gift = ?, close_in = ?, preview = '' WHERE id = ?`, e.Kind, e.Design, e.Color, e.Names, e.NamesKm, e.Hosts, e.HostsKm, e.Intro, e.IntroKm, e.Day, e.Clock, e.Place, e.PlaceKm,
+			e.Map, e.Program, e.Cover, e.Photos, e.Music, e.Gift, e.CloseIn, e.ID)
 	}
 	if err != nil {
 		a.fail(c, err)
 		return
 	}
 	a.dropFiles(ctx, e.UserID, old)
+	if e.Design == "own" && old.Design != "own" {
+		c.Redirect(http.StatusSeeOther, "/cards/"+e.ID)
+		return
+	}
 	c.Redirect(http.StatusSeeOther, "/events/"+e.ID+"/guests")
 }
 
@@ -586,32 +653,60 @@ func (a *app) deleteEvent(ctx context.Context, id string) error {
 	if _, err := a.guests.Exec(ctx, "DELETE FROM {t} WHERE event_id = ?", id); err != nil {
 		return err
 	}
+	if err := a.cards.Delete(ctx, id); err != nil {
+		return err
+	}
 	_, err := a.events.Exec(ctx, "DELETE FROM {t} WHERE id = ?", id)
 	return err
 }
 
-// dropFiles [Private]: deletes uploads that no event of the user needs: those of the old event, and others after a day.
+// links [Private]: returns the uploads of an event.
+func (e Event) links() []string {
+	return append(strings.Fields(e.Photos), e.Cover, e.Music, e.Gift, e.Preview)
+}
+
+// dropFiles [Private]: deletes uploads that no event, card or part needs: those of the old event, and others after a day.
 func (a *app) dropFiles(ctx context.Context, userID string, old Event) {
-	links := func(e Event) []string { return append(strings.Fields(e.Photos), e.Cover, e.Music, e.Gift) }
 	ctx = context.WithoutCancel(ctx)
-	events, err := a.events.Find(ctx, "WHERE user_id = ?", userID)
-	files, listError := a.files.List(ctx, userID)
-	if err = errors.Join(err, listError); err == nil {
-		var used []string
-		for _, e := range events {
-			used = append(used, links(e)...)
-		}
-		for _, f := range files {
-			is := func(link string) bool { return strings.HasPrefix(link, f.URL) }
-			// A new upload can belong to a form that is still open.
-			if !slices.ContainsFunc(used, is) && (slices.ContainsFunc(links(old), is) || time.Since(f.CreatedAt) > 24*time.Hour) {
-				err = errors.Join(err, a.files.Delete(ctx, f.ID))
+	owners := []string{userID}
+	if old.Premium { // the shop has uploaded some of them
+		for _, link := range old.links() {
+			id, _, _ := strings.Cut(strings.TrimPrefix(link, "/api/files/"), "?")
+			if file, err := a.files.Find(ctx, id); err == nil && !slices.Contains(owners, file.OwnerID) {
+				owners = append(owners, file.OwnerID)
 			}
 		}
 	}
-	if err != nil {
-		slog.Error("invite: delete old files", "error", err)
+	for _, owner := range owners {
+		if err := a.dropFilesOf(ctx, owner, old.links()); err != nil {
+			slog.Error("invite: delete old files", "error", err)
+		}
 	}
+}
+
+// dropFilesOf [Private]: deletes the uploads of one user that nobody needs.
+func (a *app) dropFilesOf(ctx context.Context, userID string, old []string) error {
+	events, err := a.events.Find(ctx, "WHERE user_id = ? OR premium = ?", userID, true)
+	files, listError := a.files.List(ctx, userID)
+	if err = errors.Join(err, listError); err != nil {
+		return err
+	}
+	var used []string
+	for _, e := range events {
+		used = append(used, e.links()...)
+	}
+	for _, f := range files {
+		is := func(link string) bool { return strings.HasPrefix(link, f.URL) }
+		// A new upload can belong to a form that is still open.
+		if slices.ContainsFunc(used, is) || !slices.ContainsFunc(old, is) && time.Since(f.CreatedAt) < 24*time.Hour {
+			continue
+		}
+		inCard, useError := a.cards.Uses(ctx, f.URL)
+		if err = errors.Join(err, useError); useError == nil && !inCard {
+			err = errors.Join(err, a.files.Delete(ctx, f.ID))
+		}
+	}
+	return err
 }
 
 // removeEvent [Route]: POST /events/:id/delete
@@ -633,12 +728,6 @@ func (a *app) card(c *gin.Context) {
 	if e, ok := a.mine(c); ok {
 		a.show(c, http.StatusOK, "card.html", gin.H{"V": view(e, language(c, e)), "Path": "/events/" + e.ID + "/card"})
 	}
-}
-
-// owner [Private]: tells if the visitor is the host of an event.
-func (a *app) owner(c *gin.Context, e Event) bool {
-	user, ok := a.auth.CurrentUser(c)
-	return ok && user.ID == e.UserID
 }
 
 // seed [Private]: adds an example invitation for the first admin.

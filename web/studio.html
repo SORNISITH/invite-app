@@ -1,0 +1,11 @@
+{{template "top" .}}
+<h1>Studio</h1>
+<p>Premium customers: you design the card and fill in the guests, they sign in and send the links.</p>
+{{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+<div class="two"><form method="post" action="/studio"><h2>New customer</h2><label>Email of the customer <small>Their name to sign in. An account is made when there is none.</small><input type="email" name="email" value="{{.Email}}" required></label><label>Names on the invitation <input name="names" value="{{.Names}}" maxlength="200" required placeholder="Dara &amp; Sophea"></label><label>Day <input type="date" name="day" value="{{.Day}}" required></label><button class="main">Add the customer</button></form>
+<form method="post" action="/studio/premium"><h2>A normal user has paid</h2><label>Link of the invitation <small>The one under "Look at it", with /e/ inside.</small><input name="link" required></label><button>Make it premium</button></form></div>
+<h2>Premium invitations</h2>
+<ul class="events">{{range .Rows}}<li id="{{.ID}}" style="{{.Shade}}"><b>{{.Names}}</b>{{.Email}}, {{.Date}}{{if .Closed}}, <span class="no">closed</span>{{end}}
+<div class="row"><a href="/cards/{{.ID}}">Design</a><a href="/events/{{.ID}}">Details</a><a href="/events/{{.ID}}/guests">Guests</a><a href="/e/{{.ID}}">Look at it</a><form method="post" action="/studio/login/{{.ID}}#{{.ID}}" data-ask="Make a new login link? The old one stops working."><button class="link">Make a login link</button></form><form method="post" action="/studio/premium" data-ask="Back to a normal invitation? You cannot open it any more."><input type="hidden" name="link" value="{{.ID}}"><button class="link bad" name="do" value="stop">End premium</button></form></div>
+{{if eq $.LoginFor .ID}}<div class="box"><p>Send this link only to the customer. It works once, in the next {{$.Days}} days: they choose a password and sign in with {{.Email}}.</p><button type="button" class="main" data-copy="{{$.LoginLink}}">Copy the login link</button></div>{{end}}</li>{{else}}<li>Nobody yet.</li>{{end}}</ul>
+{{template "end" .}}

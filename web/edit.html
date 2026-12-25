@@ -14,12 +14,14 @@
 <div class="pair"><label>Place in Khmer <input name="place_km" lang="km" value="{{.PlaceKm}}" maxlength="500"></label><label>Place in English <input name="place" value="{{.Place}}" maxlength="500"></label></div>
 <label>Link from Google Maps <input type="url" name="map" value="{{.Map}}" maxlength="1000" placeholder="https://maps.app.goo.gl/..."></label>
 <h2>Look</h2>
-<fieldset class="look"><legend>Design</legend><label><input type="radio" name="design" value="silk"{{if eq .Design "silk"}} checked{{end}}><i class="s"></i><span>Silk</span></label><label><input type="radio" name="design" value="photo"{{if eq .Design "photo"}} checked{{end}}><i class="p"></i><span>Photo, needs a main picture</span></label></fieldset>
+<fieldset class="look"><legend>Design</legend><label><input type="radio" name="design" value="silk"{{if eq .Design "silk"}} checked{{end}}><i class="s"></i><span>Silk</span></label><label><input type="radio" name="design" value="photo"{{if eq .Design "photo"}} checked{{end}}><i class="p"></i><span>Photo, needs a main picture</span></label><label><input type="radio" name="design" value="line"{{if eq .Design "line"}} checked{{end}}><i class="l"></i><span>Drawn with one pen</span></label><label><input type="radio" name="design" value="party"{{if eq .Design "party"}} checked{{end}}><i class="b"></i><span>Party, loud colors</span></label><label><input type="radio" name="design" value="own"{{if eq .Design "own"}} checked{{end}}><i class="o"></i><span>Your own card, you move every piece</span></label></fieldset>
+{{if .ID}}<p><a class="btn" href="/cards/{{.ID}}">Open the card designer</a></p>{{end}}
 <div class="row"><label class="tick"><input type="checkbox" name="own_color" value="yes"{{if .Color}} checked{{end}}> My own color, not the color of the day</label><input type="color" name="color" aria-label="Color" value="{{or .Color "#6e1836"}}"></div>
 <div class="pair"><div><label>Main picture <input type="file" accept="image/*" data-to="cover"><input name="cover" value="{{.Cover}}" readonly placeholder="none" aria-label="Main picture, link"></label></div>
 <div><label>KHQR picture for gifts <input type="file" accept="image/*" data-to="gift"><input name="gift" value="{{.Gift}}" readonly placeholder="none" aria-label="KHQR picture, link"></label></div>
 <div><label>More photos <input type="file" accept="image/*" multiple data-to="photos"><textarea name="photos" readonly placeholder="none" aria-label="More photos, links">{{.Photos}}</textarea></label></div>
-<div><label>Music, MP3 up to 10 MB <input type="file" accept="audio/mpeg" data-to="music"><input name="music" value="{{.Music}}" readonly placeholder="none" aria-label="Music, link"></label></div></div>
+<div><label>Music, MP3 up to 20 MB <input type="file" accept="audio/mpeg" data-to="music"><input name="music" value="{{.Music}}" readonly placeholder="none" aria-label="Music, link"></label></div></div>
+<label>Close the links this many days after the event <small>0 = never. You keep all data.</small><input type="number" name="close_in" min="0" max="3650" value="{{.CloseIn}}"></label>
 <p id="state" role="status"></p>
 <p class="row"><button class="main">Save</button></p>
 </form>
