@@ -40,12 +40,12 @@ require (
 	github.com/SORNISITH/auth-perm-ui v0.2.0
 	github.com/SORNISITH/auth-ui v0.2.0
 	github.com/SORNISITH/backup-api v0.0.0-00010101000000-000000000000
-	github.com/SORNISITH/card-design-api v0.2.0
-	github.com/SORNISITH/card-design-ui v0.2.0
+	github.com/SORNISITH/card-design-api v0.3.0
+	github.com/SORNISITH/card-design-ui v0.3.0
 	github.com/SORNISITH/db-connector v0.2.0
 	github.com/SORNISITH/db-table v0.2.0
 	github.com/SORNISITH/error-ui v0.0.0-00010101000000-000000000000
-	github.com/SORNISITH/file-api v0.3.0
+	github.com/SORNISITH/file-api v0.3.1
 	github.com/SORNISITH/guard-api v0.2.0
 	github.com/SORNISITH/import-api v0.1.0
 	github.com/SORNISITH/job-api v0.0.0-00010101000000-000000000000
