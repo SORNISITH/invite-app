@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	appkit "github.com/SORNISITH/app-kit"
 	"log/slog"
 	"math/bits"
 	"net/http"
@@ -45,19 +46,19 @@ type Count struct {
 
 // openPlans [Private]: creates the counters, the test page and the payment for premium.
 func (a *app) openPlans(ctx context.Context) error {
-	a.counts = dbtable.Table[Count]{DB: a.db.DB, Dialect: string(a.db.Dialect), Name: "counts"}
+	a.counts = dbtable.Table[Count]{DB: a.DB.DB, Dialect: string(a.DB.Dialect), Name: "counts"}
 	if err := a.counts.Sync(ctx); err != nil {
 		return err
 	}
 	var err error
-	if a.triesPerDay, err = strconv.ParseInt(envOr("TRY_PER_DAY", "200"), 10, 64); err != nil {
+	if a.triesPerDay, err = strconv.ParseInt(appkit.EnvOr("TRY_PER_DAY", "200"), 10, 64); err != nil {
 		return fmt.Errorf("TRY_PER_DAY: %w", err)
 	}
 	if a.triesPerDay > 0 {
-		a.router.GET("/try", a.tryPage)
-		a.router.POST("/try", guardapi.Limit(10, 10), a.startTry)
+		a.Router.GET("/try", a.tryPage)
+		a.Router.POST("/try", guardapi.Limit(10, 10), a.startTry)
 	}
-	a.jobs.Every("invite clean and remind", time.Hour, a.hourly)
+	a.Jobs.Every("invite clean and remind", time.Hour, a.hourly)
 	return a.openPayments()
 }
 
@@ -71,7 +72,7 @@ func (a *app) openPayments() error {
 	if a.price, err = amount(price, 100); err != nil || a.price == 0 {
 		return errors.New("PREMIUM_PRICE is required with KHQR, like 19.90 (US dollars)")
 	}
-	config.Router, config.DB, config.Dialect, config.Admin = a.router, a.db.DB, string(a.db.Dialect), a.perms.Require("payments", "manage")
+	config.Router, config.DB, config.Dialect, config.Admin = a.Router, a.DB.DB, string(a.DB.Dialect), a.Perms.Require("payments", "manage")
 	config.OnPaid = a.premiumPaid
 	config.OnClaim = func(_ context.Context, p khqrapi.Payment) {
 		slog.Error("a customer says that premium is paid, check it on /khqr/admin", "title", p.Title)
@@ -80,7 +81,7 @@ func (a *app) openPayments() error {
 	if err := a.khqr.Init(); err != nil {
 		return err
 	}
-	a.jobs.Every("khqr", 10*time.Minute, a.khqr.Run)
+	a.Jobs.Every("khqr", 10*time.Minute, a.khqr.Run)
 	return nil
 }
 
@@ -107,7 +108,7 @@ func (a *app) buyPremium(c *gin.Context) {
 		return
 	}
 	back := "/events/" + e.ID + "/guests"
-	if _, signedIn := a.auth.CurrentUser(c); !signedIn {
+	if _, signedIn := a.Auth.CurrentUser(c); !signedIn {
 		c.Redirect(http.StatusSeeOther, "/register")
 		return
 	}
@@ -125,7 +126,7 @@ func (a *app) buyPremium(c *gin.Context) {
 
 // visitor [Private]: returns the account, or the secret owner of a test without an account.
 func (a *app) visitor(c *gin.Context) (id string, signedIn bool) {
-	if user, ok := a.auth.CurrentUser(c); ok {
+	if user, ok := a.Auth.CurrentUser(c); ok {
 		return user.ID, true
 	}
 	return tryOwner(c), false
@@ -144,13 +145,13 @@ func tryOwner(c *gin.Context) string {
 // host [Private]: lets accounts in, and tests without an account to everything but new invitations.
 func (a *app) host(c *gin.Context) {
 	if id, signedIn := a.visitor(c); !signedIn && (id == "" || c.Param("id") == "new") {
-		a.auth.RequireAuth()(c)
+		a.Auth.RequireAuth()(c)
 	}
 }
 
 // setTry [Private]: saves or removes the cookie of a test.
 func (a *app) setTry(c *gin.Context, secret string, life time.Duration) {
-	http.SetCookie(c.Writer, &http.Cookie{Name: "try", Value: secret, Path: "/", MaxAge: int(life.Seconds()), HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: strings.HasPrefix(a.url, "https://")})
+	http.SetCookie(c.Writer, &http.Cookie{Name: "try", Value: secret, Path: "/", MaxAge: int(life.Seconds()), HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: strings.HasPrefix(a.URL, "https://")})
 }
 
 // take [Private]: counts n more for a key, false when it would be over the limit.
@@ -179,7 +180,7 @@ func (a *app) take(ctx context.Context, key string, n, limit int64, life time.Du
 
 // sign [Private]: returns a short signature that only this app can make.
 func (a *app) sign(text string) string {
-	mac := hmac.New(sha256.New, a.key)
+	mac := hmac.New(sha256.New, a.Key)
 	mac.Write([]byte("invite " + text))
 	return hex.EncodeToString(mac.Sum(nil))[:16]
 }
@@ -276,7 +277,7 @@ func (a *app) invite(c *gin.Context, e Event, guests []Guest) error {
 			}
 		}
 	}
-	return dbtable.Tx(ctx, a.db.DB, func(tx *sql.Tx) error {
+	return dbtable.Tx(ctx, a.DB.DB, func(tx *sql.Tx) error {
 		for _, g := range guests {
 			if err := a.guests.In(tx).Insert(ctx, g); err != nil {
 				return err
@@ -413,7 +414,7 @@ func (a *app) remindHosts(ctx context.Context, now time.Time) error {
 	if err != nil || len(events) == 0 {
 		return err
 	}
-	users, err := a.auth.AdminListUsers(ctx)
+	users, err := a.Auth.AdminListUsers(ctx)
 	if err != nil {
 		return err
 	}
@@ -428,8 +429,8 @@ func (a *app) remindHosts(ctx context.Context, now time.Time) error {
 			continue
 		}
 		v := view(e, "en")
-		if sendError := a.mail.Send(ctx, mailapi.Message{To: emails[e.UserID], Subject: fmt.Sprintf("%d guests have not answered", len(open)),
-			Text: fmt.Sprintf("%s, %s\n\n%d guests got a link and have not answered. Remind them one by one:\n%s/events/%s/guests\n", v.Names, v.Date, len(open), a.url, e.ID)}); sendError != nil {
+		if sendError := a.Mail.Send(ctx, mailapi.Message{To: emails[e.UserID], Subject: fmt.Sprintf("%d guests have not answered", len(open)),
+			Text: fmt.Sprintf("%s, %s\n\n%d guests got a link and have not answered. Remind them one by one:\n%s/events/%s/guests\n", v.Names, v.Date, len(open), a.URL, e.ID)}); sendError != nil {
 			err = errors.Join(err, sendError)
 			continue
 		}

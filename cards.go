@@ -33,7 +33,7 @@ var startCard = carddesignapi.Design{Color: "#6e1836", Layers: []carddesignapi.L
 }}
 
 // designer [Private]: reports if a user designs cards for customers.
-func (a *app) designer(userID string) bool { return a.perms.Can(userID, "invites", "manage") }
+func (a *app) designer(userID string) bool { return a.Perms.Can(userID, "invites", "manage") }
 
 // newCards [Private]: creates the card designer and the reader of guest lists.
 func (a *app) newCards() {
@@ -43,14 +43,14 @@ func (a *app) newCards() {
 		{Key: "seats", Names: []string{"people", "number of people", "invited", "count", "ចំនួន", "ចំនួននាក់"}},
 	}})
 	a.cards = carddesignapi.New(carddesignapi.Config{
-		Router: a.router, DB: a.db.DB, Dialect: string(a.db.Dialect), Allow: a.allowCard, Start: startCard,
+		Router: a.Router, DB: a.DB.DB, Dialect: string(a.DB.Dialect), Allow: a.allowCard, Start: startCard,
 		OnSave: func(ctx context.Context, card carddesignapi.Card) {
 			_, err := a.events.Exec(ctx, "UPDATE {t} SET design = 'own', preview = '' WHERE id = ?", card.ID)
 			if err != nil {
 				slog.Error("invite: show the new card", "error", err)
 			}
 		},
-		UI: carddesignui.New(carddesignui.Config{Title: a.name, Fonts: []string{"Royal", "Text", "system-ui"}, Styles: []string{"/web/fonts.css"}}),
+		UI: carddesignui.New(carddesignui.Config{Title: a.Name, Fonts: []string{"Royal", "Text", "system-ui"}, Styles: []string{"/web/fonts.css"}}),
 	})
 }
 

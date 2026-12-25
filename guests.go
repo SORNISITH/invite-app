@@ -34,7 +34,7 @@ func (a *app) guestList(c *gin.Context) {
 	today := time.Now().Format(time.DateOnly)
 	rows, sum := make([]row, len(guests)), totals{Guests: int64(len(guests))}
 	for i, g := range guests {
-		link := a.url + "/i/" + g.Code
+		link := a.URL + "/i/" + g.Code
 		rows[i] = row{g, link, g.SentAt > 0 && g.Answer == "" && !g.Closed && !e.closed() && e.Day >= today && time.Since(time.UnixMilli(max(g.SentAt, g.RemindedAt))) > 24*time.Hour}
 		if rows[i].Remind {
 			sum.Remind++
@@ -81,7 +81,7 @@ func (a *app) guestList(c *gin.Context) {
 	if a.khqr != nil {
 		price = fmt.Sprintf("$%d.%02d", a.price/100, a.price%100)
 	}
-	a.show(c, http.StatusOK, "guests.html", gin.H{"Title": "Guests", "Come": parts, "Have": have, "Limit": e.people(), "Free": freePeople, "Price": price, "V": view(e, "en"), "Closed": e.closed(), "Chat": view(e, language(c, e)), "Rows": rows, "Sum": sum, "Door": a.url + "/door/" + e.Door})
+	a.show(c, http.StatusOK, "guests.html", gin.H{"Title": "Guests", "Come": parts, "Have": have, "Limit": e.people(), "Free": freePeople, "Price": price, "V": view(e, "en"), "Closed": e.closed(), "Chat": view(e, language(c, e)), "Rows": rows, "Sum": sum, "Door": a.URL + "/door/" + e.Door})
 }
 
 // parseGuests [Private]: reads one guest in each line: "Sok Dara, Family, 4".
@@ -208,7 +208,7 @@ func (a *app) exportGuests(c *gin.Context) {
 	_ = w.Write([]string{"Name", "Group", "Invited", "Answer", "People", "Wish", "Arrived", "Gift USD", "Gift KHR", "Gift note", "Link", "Table", "Ceremonies", "Seen"})
 	for _, g := range guests {
 		_ = w.Write([]string{safe(g.Name), safe(g.Team), strconv.FormatInt(g.Seats, 10), g.Answer, strconv.FormatInt(g.People, 10), safe(g.Wish), strconv.FormatInt(g.Arrived, 10),
-			fmt.Sprintf("%d.%02d", g.GiftUSD/100, g.GiftUSD%100), strconv.FormatInt(g.GiftKHR, 10), safe(g.GiftNote), a.url + "/i/" + g.Code, number(g.Desk), safe(strings.ReplaceAll(g.Parts, "\n", ", ")), seenText(g.SeenAt)})
+			fmt.Sprintf("%d.%02d", g.GiftUSD/100, g.GiftUSD%100), strconv.FormatInt(g.GiftKHR, 10), safe(g.GiftNote), a.URL + "/i/" + g.Code, number(g.Desk), safe(strings.ReplaceAll(g.Parts, "\n", ", ")), seenText(g.SeenAt)})
 	}
 	w.Flush()
 }
@@ -250,7 +250,7 @@ func (a *app) door(c *gin.Context) {
 		return
 	}
 	// The camera of the phone opens /in/CODE, this cookie tells that the phone stands at the door.
-	http.SetCookie(c.Writer, &http.Cookie{Name: "door", Value: e.Door, Path: "/in", MaxAge: 3 * 24 * 3600, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: strings.HasPrefix(a.url, "https://")})
+	http.SetCookie(c.Writer, &http.Cookie{Name: "door", Value: e.Door, Path: "/in", MaxAge: 3 * 24 * 3600, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: strings.HasPrefix(a.URL, "https://")})
 	guests, err := a.guests.Find(c.Request.Context(), "WHERE event_id = ? ORDER BY name, code", e.ID)
 	if err != nil {
 		a.fail(c, err)

@@ -42,7 +42,7 @@ func startApp(t *testing.T, more map[string]string) *app {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { a.close(context.Background()) })
+	t.Cleanup(func() { a.Close(context.Background()) })
 	return a
 }
 
@@ -116,7 +116,7 @@ func TestTryWithoutAccount(t *testing.T) {
 	person().try(t, 400)
 
 	// The account keeps the test.
-	if _, err := a.auth.AdminCreateUser(t.Context(), "ann@example.com", "ann", "password1"); err != nil {
+	if _, err := a.Auth.AdminCreateUser(t.Context(), "ann@example.com", "ann", "password1"); err != nil {
 		t.Fatal(err)
 	}
 	two.post(t, "/api/login", url.Values{"email": {"ann@example.com"}, "password": {"password1"}}, 303)
@@ -138,7 +138,7 @@ func TestTryWithoutAccount(t *testing.T) {
 
 func TestFreeAndPremium(t *testing.T) {
 	a := startApp(t, map[string]string{"KHQR_ACCOUNT": "sok_shop@aclb", "KHQR_NAME": "Sok Shop", "PREMIUM_PRICE": "19.90"})
-	if _, err := a.auth.AdminCreateUser(t.Context(), "ann@example.com", "ann", "password1"); err != nil {
+	if _, err := a.Auth.AdminCreateUser(t.Context(), "ann@example.com", "ann", "password1"); err != nil {
 		t.Fatal(err)
 	}
 	ann, guest := &visitor{a, map[string]*http.Cookie{}}, &visitor{a, map[string]*http.Cookie{}}
@@ -165,11 +165,11 @@ func TestFreeAndPremium(t *testing.T) {
 			for _, cookie := range v.cookies {
 				r.AddCookie(cookie)
 			}
-			a.router.ServeHTTP(discard{http.Header{}}, r)
+			a.Router.ServeHTTP(discard{http.Header{}}, r)
 		})
 	}
 	wait.Wait()
-	user, _ := a.auth.Database.FindUserByEmail(t.Context(), "ann@example.com")
+	user, _ := a.Auth.Database.FindUserByEmail(t.Context(), "ann@example.com")
 	if n, err := a.invited(t.Context(), user.ID); n != freePeople || err != nil {
 		t.Fatal("people: ", n, err)
 	}

@@ -36,10 +36,10 @@ func TestStudioStory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { a.close(t.Context()) })
+	t.Cleanup(func() { a.Close(t.Context()) })
 	person := func() *visitor { return &visitor{a, map[string]*http.Cookie{}} }
 	root, sok, ann, guest := person(), person(), person(), person()
-	if _, err := a.auth.AdminCreateUser(t.Context(), "ann@example.com", "ann", "password1"); err != nil {
+	if _, err := a.Auth.AdminCreateUser(t.Context(), "ann@example.com", "ann", "password1"); err != nil {
 		t.Fatal(err)
 	}
 	login := func(v *visitor, email, password string) {
@@ -164,7 +164,7 @@ func TestStudioStory(t *testing.T) {
 	if used, err := a.cards.Uses(t.Context(), part); used || err != nil {
 		t.Error("the cards are still there", err)
 	}
-	user, _ := a.auth.Database.FindUserByEmail(t.Context(), "root@example.com")
+	user, _ := a.Auth.Database.FindUserByEmail(t.Context(), "root@example.com")
 	if err := a.dropFilesOf(t.Context(), user.ID, []string{part}); err != nil {
 		t.Error(err)
 	}

@@ -7,6 +7,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	appkit "github.com/SORNISITH/app-kit"
 	"html/template"
 	"log/slog"
 	"net/http"
@@ -114,16 +115,16 @@ type Guest struct {
 
 // openInvites [Private]: creates the tables and mounts the pages.
 func (a *app) openInvites(ctx context.Context) error {
-	db, dialect := a.db.DB, string(a.db.Dialect)
+	db, dialect := a.DB.DB, string(a.DB.Dialect)
 	a.events = dbtable.Table[Event]{DB: db, Dialect: dialect, Name: "events"}
 	a.guests = dbtable.Table[Guest]{DB: db, Dialect: dialect, Name: "guests"}
 	if err := errors.Join(a.events.Sync(ctx), a.guests.Sync(ctx)); err != nil {
 		return err
 	}
 	a.newCards()
-	r := a.router
+	r := a.Router
 	r.GET("/", func(c *gin.Context) {
-		a.show(c, http.StatusOK, "home.html", gin.H{"Title": a.name, "Try": a.triesPerDay > 0})
+		a.show(c, http.StatusOK, "home.html", gin.H{"Title": a.Name, "Try": a.triesPerDay > 0})
 	})
 	r.GET("/robots.txt", func(c *gin.Context) {
 		// Chats must open invitations to show the picture, search engines read "noindex" there.
@@ -224,10 +225,10 @@ func find[T any](ctx context.Context, t dbtable.Table[T], where string, args ...
 
 // show [Private]: writes a page with the values that every page needs.
 func (a *app) show(c *gin.Context, status int, name string, view gin.H) {
-	_, signedIn := a.auth.CurrentUser(c)
-	view["App"], view["URL"], view["SignedIn"], view["Trying"] = a.name, a.url, signedIn, !signedIn && tryOwner(c) != ""
-	if user, ok := a.auth.CurrentUser(c); ok {
-		view["Shop"], view["Studio"], view["Payments"] = a.perms.Can(user.ID, "print", "manage"), a.designer(user.ID), a.khqr != nil
+	_, signedIn := a.Auth.CurrentUser(c)
+	view["App"], view["URL"], view["SignedIn"], view["Trying"] = a.Name, a.URL, signedIn, !signedIn && tryOwner(c) != ""
+	if user, ok := a.Auth.CurrentUser(c); ok {
+		view["Shop"], view["Studio"], view["Payments"] = a.Perms.Can(user.ID, "print", "manage"), a.designer(user.ID), a.khqr != nil
 	}
 	var page strings.Builder
 	if err := pages.ExecuteTemplate(&page, name, view); err != nil {
@@ -543,7 +544,7 @@ func (a *app) guestQR(c *gin.Context) {
 
 // sendQR [Private]: sends a QR picture with a link of the app.
 func (a *app) sendQR(c *gin.Context, path string) {
-	code, err := qr.Encode(a.url+path, qr.M)
+	code, err := qr.Encode(a.URL+path, qr.M)
 	if err != nil {
 		a.fail(c, err)
 		return
@@ -571,7 +572,7 @@ func (a *app) calendar(c *gin.Context) {
 		when = "DTSTART:" + day.Format("20060102") + "T" + clock.Format("150405")
 	}
 	lines := []string{"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//invite-app//EN", "BEGIN:VEVENT", "UID:" + c.Param("id") + c.Param("code") + "@invite-app", "DTSTAMP:" + time.Now().UTC().Format("20060102T150405Z"), when,
-		"SUMMARY:" + safe.Replace(v.Title+": "+v.Names), "LOCATION:" + safe.Replace(v.Place), "URL:" + a.url + strings.TrimSuffix(c.Request.URL.Path, "/event.ics"), "END:VEVENT", "END:VCALENDAR", ""}
+		"SUMMARY:" + safe.Replace(v.Title+": "+v.Names), "LOCATION:" + safe.Replace(v.Place), "URL:" + a.URL + strings.TrimSuffix(c.Request.URL.Path, "/event.ics"), "END:VEVENT", "END:VCALENDAR", ""}
 	c.Header("Content-Disposition", `attachment; filename="event.ics"`)
 	c.Data(http.StatusOK, "text/calendar; charset=utf-8", []byte(strings.Join(lines, "\r\n")))
 }
@@ -694,7 +695,7 @@ func (a *app) saveEvent(c *gin.Context) {
 	if e.Color = ""; c.PostForm("own_color") == "yes" {
 		e.Color = c.PostForm("color")
 	}
-	user, _ := a.auth.CurrentUser(c)
+	user, _ := a.Auth.CurrentUser(c)
 	if e.ID == "" {
 		e.Premium = a.designer(user.ID)
 	}
@@ -722,7 +723,7 @@ func (a *app) saveEvent(c *gin.Context) {
 			err = a.events.Insert(ctx, e)
 		}
 	} else {
-		err = dbtable.Tx(ctx, a.db.DB, func(tx *sql.Tx) error {
+		err = dbtable.Tx(ctx, a.DB.DB, func(tx *sql.Tx) error {
 			for _, g := range moved {
 				if _, err := a.guests.In(tx).Exec(ctx, "UPDATE {t} SET parts = ? WHERE code = ?", g.Parts, g.Code); err != nil {
 					return err
@@ -845,13 +846,13 @@ func (a *app) card(c *gin.Context) {
 	}
 }
 
-// seed [Private]: adds an example invitation for the first admin.
-func (a *app) seed(ctx context.Context) error {
-	admins := envList("ADMIN_EMAILS")
+// Seed [Public]: adds an example invitation for the first admin.
+func (a *app) Seed(ctx context.Context) error {
+	admins := appkit.EnvList("ADMIN_EMAILS")
 	if len(admins) == 0 {
 		return errors.New("ADMIN_EMAILS is empty")
 	}
-	user, err := a.auth.Database.FindUserByEmail(ctx, strings.ToLower(admins[0]))
+	user, err := a.Auth.Database.FindUserByEmail(ctx, strings.ToLower(admins[0]))
 	if err != nil {
 		return err
 	}
@@ -870,7 +871,7 @@ func (a *app) seed(ctx context.Context) error {
 	for _, g := range guests {
 		err = errors.Join(err, a.guests.Insert(ctx, g))
 	}
-	fmt.Println("example added: " + a.url + "/i/" + guests[0].Code)
+	fmt.Println("example added: " + a.URL + "/i/" + guests[0].Code)
 	return err
 }
 

@@ -285,7 +285,7 @@ func (a *app) saveTables(c *gin.Context) {
 	if c.PostForm("do") == "fill" {
 		fillDesks(guests, size)
 	}
-	err = dbtable.Tx(ctx, a.db.DB, func(tx *sql.Tx) error {
+	err = dbtable.Tx(ctx, a.DB.DB, func(tx *sql.Tx) error {
 		for _, g := range guests {
 			if g.Desk == old[g.Code] {
 				continue

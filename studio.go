@@ -16,7 +16,7 @@ const loginLinkDays = 7
 
 // openStudio [Private]: premium customers, for designers only.
 func (a *app) openStudio() error {
-	r := a.router.Group("/studio", a.perms.Require("invites", "manage"))
+	r := a.Router.Group("/studio", a.Perms.Require("invites", "manage"))
 	r.GET("", func(c *gin.Context) { a.studio(c, http.StatusOK, gin.H{}) })
 	r.POST("", a.newCustomer)
 	r.POST("/premium", a.setPremium)
@@ -28,7 +28,7 @@ func (a *app) openStudio() error {
 func (a *app) studio(c *gin.Context, status int, page gin.H) {
 	ctx := c.Request.Context()
 	events, err := a.events.Find(ctx, "WHERE premium = ? ORDER BY day DESC, id", true)
-	users, listError := a.auth.AdminListUsers(ctx)
+	users, listError := a.Auth.AdminListUsers(ctx)
 	if err = errors.Join(err, listError); err != nil {
 		a.fail(c, err)
 		return
@@ -57,9 +57,9 @@ func (a *app) refuse(c *gin.Context, problem string) {
 
 // customer [Private]: returns the account of an email, a new one gets a password that nobody knows.
 func (a *app) customer(ctx context.Context, email string) (authapi.User, error) {
-	user, err := a.auth.Database.FindUserByEmail(ctx, email)
+	user, err := a.Auth.Database.FindUserByEmail(ctx, email)
 	if errors.Is(err, authapi.ErrUserNotFound) {
-		user, err = a.auth.AdminCreateUser(ctx, email, "customer-"+newID()[:12], newID())
+		user, err = a.Auth.AdminCreateUser(ctx, email, "customer-"+newID()[:12], newID())
 	}
 	return user, err
 }
@@ -118,7 +118,7 @@ func (a *app) loginLink(c *gin.Context) {
 	e, err := find(ctx, a.events, "WHERE id = ? AND premium = ?", c.Param("id"), true)
 	link := ""
 	if err == nil {
-		users, listError := a.auth.AdminListUsers(ctx)
+		users, listError := a.Auth.AdminListUsers(ctx)
 		err = listError
 		for _, u := range users {
 			if u.ID != e.UserID {
@@ -129,7 +129,7 @@ func (a *app) loginLink(c *gin.Context) {
 				a.refuse(c, "This account is a designer, use \"Forgot password\" for it.")
 				return
 			}
-			link, err = a.auth.AdminPasswordLink(ctx, u.Email, loginLinkDays*24*time.Hour)
+			link, err = a.Auth.AdminPasswordLink(ctx, u.Email, loginLinkDays*24*time.Hour)
 		}
 	}
 	if err != nil {

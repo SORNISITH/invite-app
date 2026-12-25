@@ -32,6 +32,8 @@ make seed # in a second terminal: an example, prints its link
 | `S3_*` | MinIO, Amazon S3 or Cloudflare R2; empty `S3_ENDPOINT` = folder in `DATA_DIR` | made by `make setup` |
 | `SMTP_*` | email server | log only; required online |
 | `ALERT_EMAIL` | gets app errors | off |
+| `PHONE_LOGIN` / `HUMAN_CHECK` | `true` = login by phone number, free with `TELEGRAM_BOT_TOKEN` / task for the browser before sign-up | off / on when online |
+| `WHATSAPP_*` `TELEGRAM_GATEWAY_TOKEN` | paid codes for the phone login | off |
 | `DOMAIN` | your domain | required online |
 
 ## Custom
@@ -137,7 +139,7 @@ make seed # in a second terminal: an example, prints its link
 
 - Chats keep a picture they have shown already. After closing, uploaded pictures can still be opened by a person who has their exact address.
 - The picture for chats is drawn when the host opens the guest list after a change.
-- Until the template has a release: the modules in the `replace` lines of `go.mod` must be next to this folder.
+- Without the other modules next to this folder: `sed -i '/=> \.\.\//d' go.mod && go mod tidy`, then Go downloads the released versions.
 - The Khmer texts need a check by a Khmer speaker before real use.
 - Dates are in the normal calendar, not the Khmer lunar calendar.
 - Gifts are written down, the app does not see payments to the KHQR.
@@ -145,7 +147,7 @@ make seed # in a second terminal: an example, prints its link
 - Music: only files you are allowed to use.
 - 20 invitations for each account.
 - The limits count in one app server; use one, or change `take` in `plans.go`.
-- A person with many email addresses can make many free accounts. For a big public site add a captcha, for example Cloudflare Turnstile.
+- A person with many email addresses can make many free accounts. `HUMAN_CHECK` makes that slow, not impossible.
 - A guest answers once for all own ceremonies. One table for each guest.
 - "End premium" does not send money back. An invitation keeps the guests it has.
 - Videos: MP4 or WebM up to 20 MB, no `.mov`.
