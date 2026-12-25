@@ -1,0 +1,27 @@
+{{template "top" .}}
+<h1>{{.Title}}</h1>
+{{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+{{with .E}}<form method="post" action="/events/{{or .ID "new"}}" id="edit">
+<div class="pair"><label>What do you celebrate? <select name="kind">{{range $.Kinds}}<option{{if eq . $.E.Kind}} selected{{end}}>{{.}}</option>{{end}}</select></label></div>
+<div class="pair"><label>Names in Khmer <input name="names_km" lang="km" value="{{.NamesKm}}" maxlength="200" placeholder="តារា និង សុភា"></label><label>Names in English <input name="names" value="{{.Names}}" maxlength="200" placeholder="Dara &amp; Sophea"></label></div>
+<div class="pair"><label>Day <input type="date" name="day" value="{{.Day}}" required></label><label>Time <input type="time" name="clock" value="{{.Clock}}"></label></div>
+<h2>Texts</h2>
+<p>Write one language or both. With both, guests can change the language.</p>
+<div class="pair"><label>Parents or family in Khmer <textarea name="hosts_km" lang="km" maxlength="500">{{.HostsKm}}</textarea></label><label>Parents or family in English <textarea name="hosts" maxlength="500">{{.Hosts}}</textarea></label>
+<label>Text in Khmer <textarea name="intro_km" lang="km" maxlength="1000">{{.IntroKm}}</textarea></label><label>Text in English <textarea name="intro" maxlength="1000">{{.Intro}}</textarea></label></div>
+<label>Program <small>One line each: time | English | Khmer. A line with # is a heading.</small><textarea name="program" rows="9" maxlength="5000">{{.Program}}</textarea></label>
+<h2>Place</h2>
+<div class="pair"><label>Place in Khmer <input name="place_km" lang="km" value="{{.PlaceKm}}" maxlength="500"></label><label>Place in English <input name="place" value="{{.Place}}" maxlength="500"></label></div>
+<label>Link from Google Maps <input type="url" name="map" value="{{.Map}}" maxlength="1000" placeholder="https://maps.app.goo.gl/..."></label>
+<h2>Look</h2>
+<fieldset class="look"><legend>Design</legend><label><input type="radio" name="design" value="silk"{{if eq .Design "silk"}} checked{{end}}><i class="s"></i><span>Silk</span></label><label><input type="radio" name="design" value="photo"{{if eq .Design "photo"}} checked{{end}}><i class="p"></i><span>Photo, needs a main picture</span></label></fieldset>
+<div class="row"><label class="tick"><input type="checkbox" name="own_color" value="yes"{{if .Color}} checked{{end}}> My own color, not the color of the day</label><input type="color" name="color" aria-label="Color" value="{{or .Color "#6e1836"}}"></div>
+<div class="pair"><div><label>Main picture <input type="file" accept="image/*" data-to="cover"><input name="cover" value="{{.Cover}}" readonly placeholder="none" aria-label="Main picture, link"></label></div>
+<div><label>KHQR picture for gifts <input type="file" accept="image/*" data-to="gift"><input name="gift" value="{{.Gift}}" readonly placeholder="none" aria-label="KHQR picture, link"></label></div>
+<div><label>More photos <input type="file" accept="image/*" multiple data-to="photos"><textarea name="photos" readonly placeholder="none" aria-label="More photos, links">{{.Photos}}</textarea></label></div>
+<div><label>Music, MP3 up to 10 MB <input type="file" accept="audio/mpeg" data-to="music"><input name="music" value="{{.Music}}" readonly placeholder="none" aria-label="Music, link"></label></div></div>
+<p id="state" role="status"></p>
+<p class="row"><button class="main">Save</button></p>
+</form>
+{{if .ID}}<form method="post" action="/events/{{.ID}}/delete" data-ask="Delete this invitation with all guests and gifts?"><button class="bad">Delete the invitation</button></form>{{end}}{{end}}
+{{template "end" .}}

@@ -1,0 +1,6 @@
+{{template "top" .}}
+<h1>My invitations</h1>
+<p><a class="btn main" href="/events/new">New invitation</a></p>
+<ul class="events">{{range .Events}}<li style="{{.Shade}}"><b>{{.Names}}</b>{{.Title}}, {{.Date}}{{if .Left}}, {{.Left}}{{end}}
+<p class="row"><a href="/events/{{.ID}}/guests">Guests</a><a href="/e/{{.ID}}">Look at it</a><a href="/events/{{.ID}}">Edit</a><a href="/events/{{.ID}}/card">Printed card</a></p></li>{{else}}<li>Nothing here yet. Start with the names and the day, you can change everything later.</li>{{end}}</ul>
+{{template "end" .}}

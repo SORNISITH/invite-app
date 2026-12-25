@@ -1,0 +1,17 @@
+{{template "top" .}}
+{{$id := .V.ID}}<h1>{{.V.Names}}</h1>
+<p class="row"><span>{{.V.Date}}</span><a href="/e/{{$id}}">Look at it</a><a href="/events/{{$id}}">Edit</a><a href="/events/{{$id}}/card">Printed card</a><a href="/events/{{$id}}/guests.csv">Download as a table</a></p>
+{{with .Sum}}<ul class="sums"><li><b>{{.People}}</b>people come</li><li><b>{{.Open}}</b>no answer yet</li><li><b>{{.No}}</b>cannot come</li>{{if .Arrived}}<li><b>{{.Arrived}}</b>are here</li>{{end}}{{if .USD}}<li><b>{{usd .USD}}</b>gifts in dollars</li>{{end}}{{if .KHR}}<li><b>{{riel .KHR}}</b>gifts in riel</li>{{end}}</ul>{{end}}
+<h2>Add guests</h2>
+<form method="post" action="/events/{{$id}}/guests"><label>One guest or family in each line: name, group, number of people <textarea name="guests" rows="4" required placeholder="Aunt Bopha, Family, 4&#10;Visal, Work"></textarea></label><button class="main">Add</button></form>
+{{if .Rows}}<h2>Guests</h2>
+<div class="scroll"><table><thead><tr><th>Guest</th><th>Answer</th><th>Wish</th><th>At the door</th><th>Send the link</th></tr></thead><tbody>
+{{range .Rows}}<tr><td>{{.Name}}<small>{{.Team}}{{if .Team}}, {{end}}{{.Seats}} invited</small></td>
+<td>{{if eq .Answer "yes"}}<span class="yes">{{.People}} come</span>{{else if .Answer}}<span class="no">No</span>{{else}}<small>Not yet</small>{{end}}</td>
+<td>{{.Wish}}{{if .Wish}}<form method="post" action="/events/{{$id}}/guests/{{.Code}}"><button class="link" name="do" value="{{if .Hidden}}unhide{{else}}hide{{end}}">{{if .Hidden}}Show to guests{{else}}Hide{{end}}</button></form>{{end}}</td>
+<td>{{if .ArrivedAt}}{{.Arrived}} came{{if .GiftUSD}}<small>{{usd .GiftUSD}}</small>{{end}}{{if .GiftKHR}}<small>{{riel .GiftKHR}}</small>{{end}}{{if .GiftNote}}<small>{{.GiftNote}}</small>{{end}}{{end}}</td>
+<td><div class="row"><button type="button" data-copy="{{.Link}}">Copy</button><a href="{{.Share}}" target="_blank" rel="noopener">Telegram</a><form method="post" action="/events/{{$id}}/guests/{{.Code}}" data-ask="Delete {{.Name}}? The link stops working."><button class="link bad" name="do" value="delete">Delete</button></form></div></td></tr>{{end}}
+</tbody></table></div>{{end}}
+<div class="box"><h2 style="margin-top:0">On the day</h2><p>Send this link only to the people who stand at the entrance. They see the names, scan the codes with the phone camera and write down the gifts.</p>
+<div class="row"><button type="button" class="main" data-copy="{{.Door}}">Copy the entrance link</button><form method="post" action="/events/{{$id}}/door" data-ask="Make a new link? The old one stops working."><button>Make a new link</button></form></div></div>
+{{template "end" .}}

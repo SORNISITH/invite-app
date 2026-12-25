@@ -1,0 +1,13 @@
+{{template "head" .}}
+<body><main class="small">
+<h1>{{.G.Name}}</h1>
+<p>{{.G.Team}}{{if .G.Team}}, {{end}}{{if eq .G.Answer "yes"}}said yes for {{.G.People}}{{else if .G.Answer}}said no{{else}}did not answer{{end}}</p>
+{{if .G.ArrivedAt}}<p class="yes">Saved already. You can correct it here.</p>{{end}}
+<form method="post"><input type="hidden" name="seen" value="{{.G.ArrivedAt}}">
+<label>People who came <input type="number" name="people" min="0" max="50" inputmode="numeric" required value="{{if .G.ArrivedAt}}{{.G.Arrived}}{{else if .G.People}}{{.G.People}}{{else}}1{{end}}"></label>
+<div class="pair"><label>Gift in riel <input name="khr" inputmode="numeric" autocomplete="off" value="{{if .G.GiftKHR}}{{.G.GiftKHR}}{{end}}"></label><label>Gift in dollars <input name="usd" inputmode="decimal" autocomplete="off" value="{{if .G.GiftUSD}}{{usd .G.GiftUSD}}{{end}}"></label></div>
+<label>Note <input name="note" maxlength="200" value="{{.G.GiftNote}}"></label>
+<button class="main">Save and next guest</button></form>
+<p><a href="/door/{{.V.Door}}">Back to the list</a></p>
+</main></body>
+</html>

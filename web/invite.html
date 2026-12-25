@@ -1,0 +1,49 @@
+{{$v := .V}}<!doctype html>
+<html lang="{{$v.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{$v.Title}}: {{$v.Names}}</title>
+<meta property="og:title" content="{{$v.Title}}: {{$v.Names}}"><meta property="og:description" content="{{$v.Date}}">{{if $v.Cover}}<meta property="og:image" content="{{.URL}}{{small $v.Cover}}">{{end}}
+<link rel="stylesheet" href="/web/invite.css">
+</head>
+<body class="{{$v.Design}}" style="{{$v.Shade}}">
+{{if $v.Both}}{{if eq $v.Lang "km"}}<a class="lang" lang="en" href="{{.Path}}?lang=en">English</a>{{else}}<a class="lang" lang="km" href="{{.Path}}?lang=km">ខ្មែរ</a>{{end}}{{end}}
+<div class="top{{if not $v.Cover}} bare{{end}}">
+<div class="hem" aria-hidden="true"></div>
+{{if and $v.Cover (eq $v.Design "photo")}}<img class="cover" src="{{big $v.Cover}}" alt="">{{end}}
+<div>
+<p class="kind">{{$v.Title}}</p>
+<h1>{{$v.Names}}</h1>
+{{if $v.Hosts}}<p class="hosts">{{$v.Hosts}}</p>{{end}}
+{{if .G}}<p class="to">{{$v.T "Dear"}}<b>{{.G.Name}}</b></p>{{end}}
+<p class="when">{{$v.Date}}</p>{{if $v.Left}}<p class="left">{{$v.Left}}</p>{{end}}
+</div>
+<div class="hem end" aria-hidden="true"></div>
+</div>
+<main>
+{{if $v.Intro}}<p class="intro">{{$v.Intro}}</p>{{end}}
+{{if and $v.Cover (eq $v.Design "silk")}}<img src="{{big $v.Cover}}" alt="" style="width:100%;display:block;margin:1.5rem 0">{{end}}
+{{if $v.Program}}<section><h2>{{$v.T "Program"}}</h2><dl class="program">{{range $v.Program}}{{if .Time}}<dt>{{.Time}}</dt><dd>{{.Text}}</dd>{{else}}</dl><h3 class="kind">{{.Text}}</h3><dl class="program">{{end}}{{end}}</dl></section>{{end}}
+<section>{{if $v.Place}}<h2>{{$v.T "Place"}}</h2><p>{{$v.Place}}</p>{{end}}
+<p class="row">{{if $v.Map}}<a class="btn" href="{{$v.MapLink}}" target="_blank" rel="noopener noreferrer">{{$v.T "Open the map"}}</a>{{end}}<a class="btn line" href="/e/{{$v.ID}}/event.ics?lang={{$v.Lang}}">{{$v.T "Add to my calendar"}}</a></p></section>
+</main>
+{{if $v.PhotoSet}}<section class="photos" aria-label="{{$v.T "Photos"}}">{{range $v.PhotoSet}}<img src="{{small .}}" alt="" loading="lazy">{{end}}</section>{{end}}
+<main>
+{{if .G}}<section class="paper" id="answer">
+{{if eq .G.Answer "yes"}}<div class="pass"><h2>{{$v.T "Thank you, see you there!"}}</h2><img src="/i/{{.G.Code}}/qr.png" alt="QR"><p>{{$v.T "Show this at the entrance"}}</p></div>{{else if .G.Answer}}<h2>{{$v.T "Thank you for telling us."}}</h2>{{else}}<h2>{{$v.T "Will you come?"}}</h2>{{end}}
+{{if .G.Answer}}<p>{{$v.T "You can change your answer below."}}</p>{{end}}
+<form method="post" action="{{.Path}}?lang={{$v.Lang}}">
+<fieldset class="choice"><label><input type="radio" name="answer" value="yes" required{{if eq .G.Answer "yes"}} checked{{end}}><span>{{$v.T "Yes, we come"}}</span></label><label><input type="radio" name="answer" value="no"{{if eq .G.Answer "no"}} checked{{end}}><span>{{$v.T "Sorry, we cannot"}}</span></label></fieldset>
+{{if gt .G.Seats 1}}<label id="people">{{$v.T "How many people?"}}<select name="people">{{range .Seats}}<option{{if eq . $.G.People}} selected{{end}}>{{.}}</option>{{end}}</select></label>{{end}}
+<label>{{$v.T "A wish for us"}} <small>{{$v.T "Other guests with a link can read it"}}</small><textarea name="wish" rows="3" maxlength="500">{{.G.Wish}}</textarea></label>
+<button>{{$v.T "Send my answer"}}</button>
+</form></section>{{end}}
+{{if $v.Gift}}<section class="gift"><h2>{{$v.T "Send a gift"}}</h2><img src="{{big $v.Gift}}" alt="KHQR"><p>{{$v.T "Scan it with your bank app"}}</p></section>{{end}}
+{{if .Wishes}}<section><h2>{{$v.T "Wishes"}}</h2><ul class="wishes">{{range .Wishes}}<li>{{.Wish}}<b>{{.Name}}</b></li>{{end}}</ul></section>{{end}}
+</main>
+<div class="hem end" aria-hidden="true"></div>
+{{if $v.Music}}<button id="music" type="button" data-play="{{$v.T "Play the music"}}" data-stop="{{$v.T "Stop the music"}}">{{$v.T "Play the music"}}</button><audio src="{{$v.Music}}" loop preload="none"></audio>{{end}}
+<script src="/web/invite.js" defer></script>
+</body>
+</html>

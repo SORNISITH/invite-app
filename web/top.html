@@ -1,0 +1,16 @@
+{{define "head"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}{{if ne .Title .App}}, {{.App}}{{end}}</title>
+<link rel="stylesheet" href="/web/app.css">
+</head>{{end}}
+{{define "top"}}{{template "head" .}}
+<body>
+<header><a class="brand" href="/">{{.App}}</a>{{if .SignedIn}}<a href="/events">My invitations</a>{{end}}<a href="/print">Print shop</a>{{if .Shop}}<a href="/print/admin">Print orders</a>{{end}}{{if .SignedIn}}<a href="/account">Account</a><form method="post" action="/api/logout"><button class="link">Sign out</button></form>{{else}}<a href="/login">Sign in</a>{{end}}</header>
+<main>{{end}}
+{{define "end"}}</main>
+<script src="/web/edit.js" defer></script>
+</body>
+</html>{{end}}
