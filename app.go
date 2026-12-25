@@ -150,7 +150,7 @@ func (a *app) connect(ctx context.Context, auth authapi.Config, dsn string) erro
 			}
 			return 30
 		},
-		Types: []string{"image/jpeg", "image/png", "image/webp", "image/svg+xml", "video/mp4", "video/webm", "audio/mpeg"}})
+		Types: []string{"image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml", "video/mp4", "video/webm", "audio/mpeg"}})
 	if err := a.files.Init(); err != nil {
 		return err
 	}
