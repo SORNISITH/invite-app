@@ -8,7 +8,7 @@
 </head>{{end}}
 {{define "top"}}{{template "head" .}}
 <body>
-<header><a class="brand" href="/">{{.App}}</a>{{if .SignedIn}}<a href="/events">My invitations</a>{{end}}<a href="/print">Print shop</a>{{if .Studio}}<a href="/studio">Studio</a>{{end}}{{if .Shop}}<a href="/print/admin">Print orders</a>{{end}}{{if .SignedIn}}<a href="/account">Account</a><form method="post" action="/api/logout"><button class="link">Sign out</button></form>{{else}}{{if .Trying}}<a href="/events">My test</a>{{end}}<a href="/login">Sign in</a>{{end}}</header>
+<header part="navigation"><a part="nav-logo" class="brand" href="/">{{.App}}</a>{{if .SignedIn}}<a part="nav-events" href="/events">My invitations</a>{{end}}<a part="nav-print" href="/print">Print shop</a>{{if .Studio}}<a part="nav-studio" href="/studio">Studio</a>{{end}}{{if .Shop}}<a part="nav-print-orders" href="/print/admin">Print orders</a>{{end}}{{if .SignedIn}}<a part="nav-account" href="/account">Account</a><form part="nav-sign-out" method="post" action="/api/logout"><button class="link">Sign out</button></form>{{else}}{{if .Trying}}<a part="nav-test" href="/events">My test</a>{{end}}<a part="nav-sign-in" href="/login">Sign in</a>{{end}}</header>
 <main>{{end}}
 {{define "end"}}</main>
 <script src="/web/edit.js" defer></script>

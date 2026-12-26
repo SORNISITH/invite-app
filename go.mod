@@ -35,18 +35,18 @@ replace github.com/SORNISITH/print-api => ../print-api
 replace github.com/SORNISITH/print-ui => ../print-ui
 
 require (
-	github.com/SORNISITH/app-kit v0.6.1
-	github.com/SORNISITH/auth-api v0.5.0
+	github.com/SORNISITH/app-kit v0.6.2
+	github.com/SORNISITH/auth-api v0.6.0
 	github.com/SORNISITH/card-design-api v0.3.1
-	github.com/SORNISITH/card-design-ui v0.5.0
+	github.com/SORNISITH/card-design-ui v0.5.1
 	github.com/SORNISITH/db-table v0.2.1
 	github.com/SORNISITH/file-api v0.6.1
 	github.com/SORNISITH/guard-api v0.3.1
 	github.com/SORNISITH/import-api v0.1.0
-	github.com/SORNISITH/khqr-api v0.4.0
+	github.com/SORNISITH/khqr-api v0.5.1
 	github.com/SORNISITH/mail-api v0.3.0
 	github.com/SORNISITH/print-api v0.3.3
-	github.com/SORNISITH/print-ui v0.4.0
+	github.com/SORNISITH/print-ui v0.4.1
 	github.com/gin-gonic/gin v1.12.0
 	rsc.io/qr v0.2.0
 )
@@ -55,15 +55,15 @@ require (
 	cloud.google.com/go/compute/metadata v0.10.0 // indirect
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/SORNISITH/auth-perm v0.4.1 // indirect
-	github.com/SORNISITH/auth-perm-ui v0.3.1 // indirect
-	github.com/SORNISITH/auth-ui v0.4.2 // indirect
+	github.com/SORNISITH/auth-perm-ui v0.3.2 // indirect
+	github.com/SORNISITH/auth-ui v0.4.3 // indirect
 	github.com/SORNISITH/backup-api v0.2.1 // indirect
 	github.com/SORNISITH/db-connector v0.2.0 // indirect
 	github.com/SORNISITH/error-ui v0.4.0 // indirect
-	github.com/SORNISITH/file-ui v0.2.1 // indirect
+	github.com/SORNISITH/file-ui v0.2.2 // indirect
 	github.com/SORNISITH/job-api v0.1.0 // indirect
 	github.com/SORNISITH/pdf-engine v0.4.0 // indirect
-	github.com/SORNISITH/phone-api v0.1.1 // indirect
+	github.com/SORNISITH/phone-api v0.1.2 // indirect
 	github.com/SORNISITH/telegram-api v0.1.1 // indirect
 	github.com/a-h/templ v0.3.1100 // indirect
 	github.com/bmatcuk/doublestar/v4 v4.6.1 // indirect
@@ -96,6 +96,7 @@ require (
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/klauspost/cpuid/v2 v2.3.0 // indirect
 	github.com/leodido/go-urn v1.4.0 // indirect
+	github.com/makiuchi-d/gozxing v0.1.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
 	github.com/modern-go/reflect2 v1.0.2 // indirect
@@ -118,6 +119,7 @@ require (
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
+	golang.org/x/xerrors v0.0.0-20200804184101-5ec99f83aff1 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
