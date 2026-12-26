@@ -2,7 +2,7 @@
 
 Make invitations in Khmer and English for weddings, birthdays and other events. Every guest gets a link and a QR with their own name, opens an envelope and answers on the phone. Users design the card by themselves, plan ceremonies and tables, and see who has opened the invitation. Premium customers pay by KHQR and get help from your studio. Printed cards can be ordered in the print shop that is inside.
 
-![Invitation](screenshot.png)
+![A card from the empty start to the finished invitation](screenshot.png)
 
 ## Configuration
 
