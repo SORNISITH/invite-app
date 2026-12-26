@@ -35,7 +35,7 @@ replace github.com/SORNISITH/print-api => ../print-api
 replace github.com/SORNISITH/print-ui => ../print-ui
 
 require (
-	github.com/SORNISITH/app-kit v0.6.0
+	github.com/SORNISITH/app-kit v0.6.1
 	github.com/SORNISITH/auth-api v0.5.0
 	github.com/SORNISITH/card-design-api v0.3.1
 	github.com/SORNISITH/card-design-ui v0.5.0
