@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SORNISITH/kit"
 	"github.com/gin-gonic/gin"
 )
 
@@ -197,18 +198,11 @@ func (a *app) exportGuests(c *gin.Context) {
 	c.Header("Content-Type", "text/csv; charset=utf-8")
 	c.Header("Cache-Control", "no-store")
 	_, _ = c.Writer.WriteString("\ufeff") // Excel needs it to read Khmer
-	// A text that starts like a formula would run in Excel.
-	safe := func(text string) string {
-		if text != "" && strings.ContainsAny(text[:1], "=+-@\t\r") {
-			return "'" + text
-		}
-		return text
-	}
 	w := csv.NewWriter(c.Writer)
 	_ = w.Write([]string{"Name", "Group", "Invited", "Answer", "People", "Wish", "Arrived", "Gift USD", "Gift KHR", "Gift note", "Link", "Table", "Ceremonies", "Seen"})
 	for _, g := range guests {
-		_ = w.Write([]string{safe(g.Name), safe(g.Team), strconv.FormatInt(g.Seats, 10), g.Answer, strconv.FormatInt(g.People, 10), safe(g.Wish), strconv.FormatInt(g.Arrived, 10),
-			fmt.Sprintf("%d.%02d", g.GiftUSD/100, g.GiftUSD%100), strconv.FormatInt(g.GiftKHR, 10), safe(g.GiftNote), a.URL + "/i/" + g.Code, number(g.Desk), safe(strings.ReplaceAll(g.Parts, "\n", ", ")), seenText(g.SeenAt)})
+		_ = w.Write([]string{kit.Cell(g.Name), kit.Cell(g.Team), strconv.FormatInt(g.Seats, 10), g.Answer, strconv.FormatInt(g.People, 10), kit.Cell(g.Wish), strconv.FormatInt(g.Arrived, 10),
+			fmt.Sprintf("%d.%02d", g.GiftUSD/100, g.GiftUSD%100), strconv.FormatInt(g.GiftKHR, 10), kit.Cell(g.GiftNote), a.URL + "/i/" + g.Code, number(g.Desk), kit.Cell(strings.ReplaceAll(g.Parts, "\n", ", ")), seenText(g.SeenAt)})
 	}
 	w.Flush()
 }

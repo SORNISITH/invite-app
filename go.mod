@@ -45,6 +45,7 @@ require (
 	github.com/SORNISITH/import-api v0.1.0
 	github.com/SORNISITH/invite-engine v0.2.0
 	github.com/SORNISITH/khqr-api v0.5.1
+	github.com/SORNISITH/kit v0.2.0
 	github.com/SORNISITH/mail-api v0.3.0
 	github.com/SORNISITH/print-api v0.3.3
 	github.com/SORNISITH/print-ui v0.4.1
@@ -146,3 +147,5 @@ replace github.com/SORNISITH/telegram-api => ../telegram-api
 replace github.com/SORNISITH/settings-api => ../settings-api
 
 replace github.com/SORNISITH/invite-engine => ../invite-engine
+
+replace github.com/SORNISITH/kit => ../kit

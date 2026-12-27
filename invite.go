@@ -8,10 +8,10 @@ import (
 	"errors"
 	"fmt"
 	appkit "github.com/SORNISITH/app-kit"
+	"github.com/SORNISITH/kit"
 	"html/template"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -204,8 +204,8 @@ func (e badInput) Error() string { return string(e) }
 
 // clean [Private]: removes letters that databases refuse and checks the length.
 func clean(name string, text *string, most int) error {
-	*text = strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(strings.ToValidUTF8(*text, ""), "\x00", ""), "\r\n", "\n"))
-	if len([]rune(*text)) > most {
+	var err error
+	if *text, err = kit.Text(*text, most); err != nil {
 		return badInput(fmt.Sprintf("%s is too long, %d letters at most.", name, most))
 	}
 	return nil
@@ -325,7 +325,7 @@ func view(e Event, lang string) invitation {
 		color = dayColors[0]
 	}
 	if lang == "km" {
-		v.Date, v.Left = khmerDigits(v.Date), khmerDigits(v.Left)
+		v.Date, v.Left = kit.KhmerDigits(v.Date), kit.KhmerDigits(v.Left)
 	}
 	v.Ink = color[1:]
 	v.Shade = template.CSS("--day:" + color) // only #rrggbb is ever saved
@@ -341,9 +341,6 @@ func view(e Event, lang string) invitation {
 			note := parts[2]
 			if day, err := time.Parse(time.DateOnly, parts[3]); err == nil {
 				when := dateText(day, lang)
-				if lang == "km" {
-					when = khmerDigits(when)
-				}
 				note = strings.Trim(when+", "+note, ", ")
 			}
 			v.Program = append(v.Program, line{Text: pick(strings.TrimSpace(parts[0][1:]), parts[1]), Note: note})
@@ -358,19 +355,9 @@ func view(e Event, lang string) invitation {
 // dateText [Private]: "Saturday 9 January 2027".
 func dateText(day time.Time, lang string) string {
 	if lang == "km" {
-		return fmt.Sprintf("ថ្ងៃ%s ទី%d ខែ%s ឆ្នាំ%d", khmerDays[day.Weekday()], day.Day(), khmerMonths[day.Month()-1], day.Year())
+		return kit.KhmerDay(day)
 	}
 	return day.Format("Monday 2 January 2006")
-}
-
-// khmerDigits [Private]: "17:00" -> "១៧:០០".
-func khmerDigits(text string) string {
-	return strings.Map(func(r rune) rune {
-		if r >= '0' && r <= '9' {
-			return r - '0' + '០'
-		}
-		return r
-	}, text)
 }
 
 // language [Private]: Khmer first when the invitation has it.
@@ -566,16 +553,12 @@ func (a *app) calendar(c *gin.Context) {
 		return
 	}
 	v := view(e, language(c, e))
-	safe := strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\n", `\n`, "\r", "")
-	when := "DTSTART;VALUE=DATE:" + day.Format("20060102")
+	at := kit.Event{ID: c.Param("id") + c.Param("code") + "@invite-app", Title: v.Title + ": " + v.Names, Place: v.Place, URL: a.URL + strings.TrimSuffix(c.Request.URL.Path, "/event.ics"), Start: day, AllDay: true}
 	if clock, err := time.Parse("15:04", e.Clock); err == nil {
-		// Without a zone it is the time at the place of the phone.
-		when = "DTSTART:" + day.Format("20060102") + "T" + clock.Format("150405")
+		at.Start, at.AllDay = day.Add(time.Duration(clock.Hour())*time.Hour+time.Duration(clock.Minute())*time.Minute), false
 	}
-	lines := []string{"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//invite-app//EN", "BEGIN:VEVENT", "UID:" + c.Param("id") + c.Param("code") + "@invite-app", "DTSTAMP:" + time.Now().UTC().Format("20060102T150405Z"), when,
-		"SUMMARY:" + safe.Replace(v.Title+": "+v.Names), "LOCATION:" + safe.Replace(v.Place), "URL:" + a.URL + strings.TrimSuffix(c.Request.URL.Path, "/event.ics"), "END:VEVENT", "END:VCALENDAR", ""}
 	c.Header("Content-Disposition", `attachment; filename="event.ics"`)
-	c.Data(http.StatusOK, "text/calendar; charset=utf-8", []byte(strings.Join(lines, "\r\n")))
+	c.Data(http.StatusOK, "text/calendar; charset=utf-8", kit.Calendar(at))
 }
 
 // mayEdit [Private]: reports if the visitor is the host, or a designer and the event is premium.
@@ -665,7 +648,7 @@ func checkEvent(e *Event) error {
 	if !slices.Contains(kinds, e.Kind) || !slices.Contains(designs, e.Design) {
 		return badInput("Choose the kind and the design.")
 	}
-	if link, err := url.Parse(e.Map); e.Map != "" && (err != nil || link.Scheme != "https" || link.Host == "") {
+	if _, err := kit.Link(e.Map); e.Map != "" && err != nil {
 		return badInput("The map link starts with https://")
 	}
 	// Only uploaded files: a picture from another website could follow the guests.

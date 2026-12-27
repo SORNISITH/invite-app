@@ -40,8 +40,6 @@ var texts = map[string]string{
 }
 
 var (
-	khmerMonths = []string{"មករា", "កុម្ភៈ", "មីនា", "មេសា", "ឧសភា", "មិថុនា", "កក្កដា", "សីហា", "កញ្ញា", "តុលា", "វិច្ឆិកា", "ធ្នូ"}
-	khmerDays   = []string{"អាទិត្យ", "ចន្ទ", "អង្គារ", "ពុធ", "ព្រហស្បតិ៍", "សុក្រ", "សៅរ៍"}
 	// Traditional colors of the days, Sunday first.
 	dayColors = []string{"#a81c2b", "#b8560a", "#6a2c80", "#6b6a14", "#1f6b3a", "#1d4f91", "#6e1836"}
 )
