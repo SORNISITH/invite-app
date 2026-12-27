@@ -35,7 +35,7 @@ replace github.com/SORNISITH/print-api => ../print-api
 replace github.com/SORNISITH/print-ui => ../print-ui
 
 require (
-	github.com/SORNISITH/app-kit v0.8.0
+	github.com/SORNISITH/app-kit v0.9.0
 	github.com/SORNISITH/auth-api v0.6.0
 	github.com/SORNISITH/card-design-api v0.3.1
 	github.com/SORNISITH/card-design-ui v0.5.1
@@ -64,7 +64,7 @@ require (
 	github.com/SORNISITH/job-api v0.1.0 // indirect
 	github.com/SORNISITH/pdf-engine v0.4.0 // indirect
 	github.com/SORNISITH/phone-api v0.1.3 // indirect
-	github.com/SORNISITH/settings-api v0.2.0 // indirect
+	github.com/SORNISITH/settings-api v0.3.0 // indirect
 	github.com/SORNISITH/telegram-api v0.1.1 // indirect
 	github.com/a-h/templ v0.3.1100 // indirect
 	github.com/bmatcuk/doublestar/v4 v4.6.1 // indirect
