@@ -35,7 +35,7 @@ replace github.com/SORNISITH/print-api => ../print-api
 replace github.com/SORNISITH/print-ui => ../print-ui
 
 require (
-	github.com/SORNISITH/app-kit v0.9.0
+	github.com/SORNISITH/app-kit v0.10.0
 	github.com/SORNISITH/auth-api v0.6.0
 	github.com/SORNISITH/card-design-api v0.3.1
 	github.com/SORNISITH/card-design-ui v0.5.1
@@ -43,6 +43,7 @@ require (
 	github.com/SORNISITH/file-api v0.6.1
 	github.com/SORNISITH/guard-api v0.3.1
 	github.com/SORNISITH/import-api v0.1.0
+	github.com/SORNISITH/invite-engine v0.2.0
 	github.com/SORNISITH/khqr-api v0.5.1
 	github.com/SORNISITH/mail-api v0.3.0
 	github.com/SORNISITH/print-api v0.3.3
@@ -57,7 +58,7 @@ require (
 	github.com/SORNISITH/auth-perm v0.4.1 // indirect
 	github.com/SORNISITH/auth-perm-ui v0.3.2 // indirect
 	github.com/SORNISITH/auth-ui v0.4.3 // indirect
-	github.com/SORNISITH/backup-api v0.3.0 // indirect
+	github.com/SORNISITH/backup-api v0.3.1 // indirect
 	github.com/SORNISITH/db-connector v0.2.0 // indirect
 	github.com/SORNISITH/error-ui v0.4.0 // indirect
 	github.com/SORNISITH/file-ui v0.2.2 // indirect
@@ -143,3 +144,5 @@ replace github.com/SORNISITH/phone-api => ../phone-api
 replace github.com/SORNISITH/telegram-api => ../telegram-api
 
 replace github.com/SORNISITH/settings-api => ../settings-api
+
+replace github.com/SORNISITH/invite-engine => ../invite-engine

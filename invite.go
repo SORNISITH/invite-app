@@ -20,6 +20,7 @@ import (
 
 	dbtable "github.com/SORNISITH/db-table"
 	guardapi "github.com/SORNISITH/guard-api"
+	inviteengine "github.com/SORNISITH/invite-engine"
 	"github.com/gin-gonic/gin"
 	"rsc.io/qr"
 )
@@ -752,7 +753,7 @@ func (a *app) movedGuests(ctx context.Context, old, now Event) ([]Guest, error) 
 	guests, err := a.guests.Find(ctx, "WHERE event_id = ? AND parts <> ''", old.ID)
 	var moved []Guest
 	for _, g := range guests {
-		parts, ok := moveParts(g.Parts, old.Parts(), now.Parts())
+		parts, ok := inviteengine.MoveParts(g.Parts, old.Parts(), now.Parts())
 		if !ok {
 			return nil, badInput(fmt.Sprintf("%s is invited only to: %s. Keep this ceremony in the program, or change the guest first.", g.Name, strings.ReplaceAll(g.Parts, "\n", ", ")))
 		}

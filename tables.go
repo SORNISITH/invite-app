@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"database/sql"
 	"net/http"
 	"slices"
@@ -10,55 +9,14 @@ import (
 	"time"
 
 	dbtable "github.com/SORNISITH/db-table"
+	inviteengine "github.com/SORNISITH/invite-engine"
 	"github.com/gin-gonic/gin"
 )
 
 const maxDesks = 500
 
-// part [Private]: one ceremony of the program: "# Evening | ពេលល្ងាច | Garden Hall | 2027-01-30".
-type part struct {
-	Name       string // the first name that is written, guests are saved with it
-	En, Km     string
-	Place, Day string
-	Lines      []string // with the heading
-}
-
-// ceremonies [Private]: splits a program at its headings; before = lines for everybody.
-func ceremonies(program string) (before []string, parts []part) {
-	for text := range strings.SplitSeq(program, "\n") {
-		heading, ok := strings.CutPrefix(strings.TrimSpace(text), "#")
-		if ok {
-			f := append(strings.Split(heading, "|"), "", "", "")
-			for i := range f {
-				f[i] = strings.TrimSpace(f[i])
-			}
-			if name := cmp.Or(f[0], f[1]); name != "" {
-				parts = append(parts, part{Name: name, En: f[0], Km: f[1], Place: f[2], Day: f[3]})
-			}
-		}
-		if len(parts) == 0 {
-			before = append(before, text)
-		} else {
-			parts[len(parts)-1].Lines = append(parts[len(parts)-1].Lines, text)
-		}
-	}
-	return before, parts
-}
-
 // Parts [Public]: the names of the ceremonies, nil when there is nothing to choose.
-func (e Event) Parts() []string {
-	_, parts := ceremonies(e.Program)
-	var names []string
-	for _, p := range parts {
-		if !slices.Contains(names, p.Name) {
-			names = append(names, p.Name)
-		}
-	}
-	if len(names) < 2 {
-		return nil
-	}
-	return names
-}
+func (e Event) Parts() []string { return inviteengine.Parts(e.Program) }
 
 // invitedTo [Private]: reports if a guest is invited to a ceremony, "" = all.
 func invitedTo(chosen, name string) bool {
@@ -70,8 +28,8 @@ func (e Event) only(chosen string) Event {
 	if chosen == "" {
 		return e
 	}
-	before, parts := ceremonies(e.Program)
-	parts = slices.DeleteFunc(parts, func(p part) bool { return !invitedTo(chosen, p.Name) })
+	before, parts := inviteengine.Ceremonies(e.Program)
+	parts = slices.DeleteFunc(parts, func(p inviteengine.Ceremony) bool { return !invitedTo(chosen, p.Name) })
 	program := before
 	for _, p := range parts {
 		program = append(program, p.Lines...)
@@ -100,7 +58,7 @@ func (e Event) only(chosen string) Event {
 
 // checkParts [Private]: checks the headings of a program.
 func checkParts(program string) error {
-	_, parts := ceremonies(program)
+	_, parts := inviteengine.Ceremonies(program)
 	if len(parts) > 10 {
 		return badInput("10 ceremonies at most.")
 	}
@@ -115,25 +73,6 @@ func checkParts(program string) error {
 	return nil
 }
 
-// moveParts [Private]: finds the ceremonies of a guest in a changed program, false when one is gone.
-func moveParts(chosen string, old, now []string) (string, bool) {
-	if chosen == "" {
-		return "", true
-	}
-	names := strings.Split(chosen, "\n")
-	for i, name := range names {
-		if slices.Contains(now, name) {
-			continue
-		}
-		at := slices.Index(old, name)
-		if at < 0 || len(old) != len(now) || slices.Contains(old, now[at]) {
-			return "", false
-		}
-		names[i] = now[at] // a new name at the same place
-	}
-	return strings.Join(names, "\n"), true
-}
-
 // pickedParts [Private]: reads the ceremonies of a form, none or all = "".
 func pickedParts(c *gin.Context, e Event) string {
 	all := e.Parts()
@@ -144,65 +83,23 @@ func pickedParts(c *gin.Context, e Event) string {
 	return strings.Join(picked, "\n")
 }
 
-// coming [Private]: people who need a chair, everybody who has not said no.
-func (g Guest) coming() int64 {
-	switch g.Answer {
-	case "yes":
-		return g.People
-	case "no":
-		return 0
-	}
-	return g.Seats
+// engine [Private]: the guest as invite-engine needs it to plan the tables.
+func (g Guest) engine() inviteengine.Guest {
+	return inviteengine.Guest{Team: g.Team, Seats: g.Seats, Answer: g.Answer, People: g.People, Desk: g.Desk}
 }
+
+// coming [Private]: people who need a chair, everybody who has not said no.
+func (g Guest) coming() int64 { return g.engine().Coming() }
 
 // fillDesks [Private]: gives a table to guests without one, a group stays together when it fits.
 func fillDesks(guests []Guest, size int64) {
-	used, teams, last := map[int64]int64{}, map[string]map[int64]bool{}, int64(0)
-	sit := func(g *Guest, desk int64) {
-		g.Desk = desk
-		used[desk] += g.coming()
-		last = max(last, desk)
-		if teams[g.Team] == nil {
-			teams[g.Team] = map[int64]bool{}
-		}
-		teams[g.Team][desk] = true
+	all := make([]inviteengine.Guest, len(guests))
+	for i, g := range guests {
+		all[i] = g.engine()
 	}
-	open := map[string]int64{}
+	inviteengine.FillDesks(all, size)
 	for i := range guests {
-		if g := &guests[i]; g.Desk > 0 && g.coming() > 0 {
-			sit(g, g.Desk)
-		} else {
-			open[g.Team] += g.coming()
-		}
-	}
-	find := func(need int64, ok func(desk int64) bool) int64 {
-		for desk := int64(1); desk <= last; desk++ {
-			if used[desk]+need <= size && ok(desk) {
-				return desk
-			}
-		}
-		return 0
-	}
-	for i := range guests {
-		g := &guests[i]
-		if g.Desk > 0 || g.coming() == 0 {
-			continue
-		}
-		desk := int64(0)
-		if g.Team != "" {
-			desk = find(g.coming(), func(desk int64) bool { return teams[g.Team][desk] })
-		}
-		if desk == 0 {
-			desk = find(min(max(open[g.Team], g.coming()), size), func(int64) bool { return true })
-		}
-		if desk == 0 && g.Team == "" {
-			desk = find(g.coming(), func(int64) bool { return true })
-		}
-		if desk == 0 {
-			desk = min(last+1, maxDesks)
-		}
-		open[g.Team] -= g.coming()
-		sit(g, desk)
+		guests[i].Desk = all[i].Desk
 	}
 }
 
