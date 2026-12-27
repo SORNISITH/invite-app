@@ -159,7 +159,7 @@ make seed # in a second terminal: an example, prints its link
 - A guest answers once for all own ceremonies. One table for each guest.
 - "End premium" does not send money back. An invitation keeps the guests it has.
 - Videos: MP4 or WebM up to 20 MB, no `.mov`.
-- Fonts of others: [THIRD_PARTY.md](THIRD_PARTY.md). MinIO has the license AGPL-3.0; it runs as its own program and is not changed.
+- MinIO has the license AGPL-3.0; it runs as its own program and is not changed.
 
 ## License
 
