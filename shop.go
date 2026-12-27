@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 
 	appkit "github.com/SORNISITH/app-kit"
@@ -30,11 +31,19 @@ func (s printFiles) Delete(ctx context.Context, id string) error {
 
 // openShop [Private]: print orders for cards, on /print and /print/admin; change the prices here.
 func (a *app) openShop(store fileapi.Store) error {
-	a.prints = printapi.New(printapi.Config{
+	page := printui.Config{Title: a.Name}
+	prints := printapi.Config{
 		Router: a.Router, DB: a.DB.DB, Dialect: string(a.DB.Dialect), Store: printFiles{store}, Admin: a.Perms.Require("print", "manage"),
 		Products: printapi.DefaultProducts(), Currency: appkit.EnvOr("PRINT_CURRENCY", "USD"),
-		UI: printui.New(printui.Config{Title: a.Name}),
-	})
+	}
+	if err := errors.Join(
+		a.Settings.Read("print-ui", &page, "Title", "Theme", "Scale", "Lang", "Texts"),
+		a.Settings.Read("print-api", &prints, "RushPercent", "RushDays"),
+	); err != nil {
+		return err
+	}
+	prints.UI = printui.New(page)
+	a.prints = printapi.New(prints)
 	return a.prints.Init()
 }
 

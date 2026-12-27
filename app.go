@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"time"
 
@@ -14,6 +15,9 @@ import (
 	khqrapi "github.com/SORNISITH/khqr-api"
 	printapi "github.com/SORNISITH/print-api"
 )
+
+//go:embed app.config
+var settingsFile []byte
 
 // app [Private]: the connected modules.
 type app struct {
@@ -36,7 +40,7 @@ func newApp() (*app, error) {
 	a := &app{}
 	var err error
 	if a.Kit, err = appkit.New(appkit.Config{
-		Name: "My invitations", Welcome: "/events", OnDelete: a.deleteUserData,
+		Name: "My invitations", Welcome: "/events", OnDelete: a.deleteUserData, Settings: settingsFile,
 		Uploads: []string{"/api/files", "/api/print/"}, Hide: []string{"/i/", "/in/", "/door/"}, // the code of a guest is secret
 	}); err != nil {
 		return nil, err
@@ -52,7 +56,7 @@ func newApp() (*app, error) {
 // connect [Private]: starts the modules of this app and mounts their routes.
 func (a *app) connect(ctx context.Context) error {
 	db, dialect := a.DB.DB, string(a.DB.Dialect)
-	a.files = fileapi.New(fileapi.Config{Router: a.Router, Auth: a.Auth, DB: db, Dialect: dialect, Store: a.Store, MaxSize: 20 << 20, DisableUI: true,
+	files := fileapi.Config{Router: a.Router, Auth: a.Auth, DB: db, Dialect: dialect, Store: a.Store, MaxSize: 20 << 20, DisableUI: true,
 		FilesOf: func(ctx context.Context, id string) int {
 			if a.designer(id) {
 				return 10000
@@ -63,7 +67,11 @@ func (a *app) connect(ctx context.Context) error {
 			}
 			return 30
 		},
-		Types: []string{"image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml", "video/mp4", "video/webm", "audio/mpeg"}})
+		Types: []string{"image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml", "video/mp4", "video/webm", "audio/mpeg"}}
+	if err := a.Settings.Read("file-api", &files, "MaxSize", "MaxFiles"); err != nil {
+		return err
+	}
+	a.files = fileapi.New(files)
 	if err := a.files.Init(); err != nil {
 		return err
 	}
