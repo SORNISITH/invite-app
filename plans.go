@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -154,8 +153,17 @@ func (a *app) setTry(c *gin.Context, secret string, life time.Duration) {
 	http.SetCookie(c.Writer, &http.Cookie{Name: "try", Value: secret, Path: "/", MaxAge: int(life.Seconds()), HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: strings.HasPrefix(a.URL, "https://")})
 }
 
+// locked [Private]: runs fn with an app inside of a transaction, one at a time on all servers.
+func (a *app) locked(ctx context.Context, fn func(a *app) error) error {
+	return dbtable.Locked(ctx, a.DB.DB, string(a.DB.Dialect), "invite limits", func(tx dbtable.Conn) error {
+		in := *a
+		in.events, in.guests, in.counts = a.events.In(tx), a.guests.In(tx), a.counts.In(tx)
+		return fn(&in)
+	})
+}
+
 // take [Private]: counts n more for a key, false when it would be over the limit.
-// The caller holds a.counting. shortcut: the lock is for one server, use a row lock for more.
+// Only inside of a.locked.
 func (a *app) take(ctx context.Context, key string, n, limit int64, life time.Duration) (bool, error) {
 	now := time.Now()
 	old, err := find(ctx, a.counts, "WHERE id = ?", key)
@@ -239,8 +247,11 @@ func (a *app) invite(c *gin.Context, e Event, guests []Guest) error {
 		return nil
 	}
 	ctx := c.Request.Context()
-	a.counting.Lock()
-	defer a.counting.Unlock()
+	return a.locked(ctx, func(a *app) error { return a.inviteNow(ctx, c, e, guests) })
+}
+
+// inviteNow [Private]: checks the plan and saves the guests, only inside of a.locked.
+func (a *app) inviteNow(ctx context.Context, c *gin.Context, e Event, guests []Guest) error {
 	if limit := e.people(); limit == 0 {
 		old, err := a.guests.Find(ctx, "WHERE event_id = ?", e.ID)
 		if err != nil {
@@ -277,14 +288,12 @@ func (a *app) invite(c *gin.Context, e Event, guests []Guest) error {
 			}
 		}
 	}
-	return dbtable.Tx(ctx, a.DB.DB, func(tx *sql.Tx) error {
-		for _, g := range guests {
-			if err := a.guests.In(tx).Insert(ctx, g); err != nil {
-				return err
-			}
+	for _, g := range guests {
+		if err := a.guests.Insert(ctx, g); err != nil {
+			return err
 		}
-		return nil
-	})
+	}
+	return nil
 }
 
 // mapHosts [Private]: maps that free invitations can link to, other pages could cheat guests.
@@ -360,21 +369,22 @@ func (a *app) startTry(c *gin.Context) {
 
 // countTry [Private]: one task gives one test, with limits for each network and for the whole app.
 func (a *app) countTry(ctx context.Context, c *gin.Context) error {
-	a.counting.Lock()
-	defer a.counting.Unlock()
 	const full = "There are too many tests today. Make an account, it is free."
-	for _, count := range []struct {
+	counts := []struct {
 		key, problem string
 		limit        int64
 		life         time.Duration
-	}{{"work " + c.PostForm("work"), "Press the button again.", 1, workTime}, {"try " + a.network(c), full, triesPerIP, 24 * time.Hour}, {"try all", full, a.triesPerDay, 24 * time.Hour}} {
-		if ok, err := a.take(ctx, count.key, 1, count.limit, count.life); err != nil {
-			return err
-		} else if !ok {
-			return badInput(count.problem)
+	}{{"work " + c.PostForm("work"), "Press the button again.", 1, workTime}, {"try " + a.network(c), full, triesPerIP, 24 * time.Hour}, {"try all", full, a.triesPerDay, 24 * time.Hour}}
+	return a.locked(ctx, func(a *app) error {
+		for _, count := range counts {
+			if ok, err := a.take(ctx, count.key, 1, count.limit, count.life); err != nil {
+				return err
+			} else if !ok {
+				return badInput(count.problem)
+			}
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
 // keepTry [Private]: moves the test of this browser into the account when there is a free place.
@@ -384,15 +394,15 @@ func (a *app) keepTry(c *gin.Context, userID string) error {
 		return nil
 	}
 	a.setTry(c, "", -time.Second)
-	a.counting.Lock()
-	defer a.counting.Unlock()
-	mine, err := a.events.Find(ctx, "WHERE user_id = ?", userID)
-	have, countError := a.invited(ctx, userID)
-	if err = errors.Join(err, countError); err != nil || have+tryPeople > freePeople || len(mine) >= maxEvents {
+	return a.locked(ctx, func(a *app) error {
+		mine, err := a.events.Find(ctx, "WHERE user_id = ?", userID)
+		have, countError := a.invited(ctx, userID)
+		if err = errors.Join(err, countError); err != nil || have+tryPeople > freePeople || len(mine) >= maxEvents {
+			return err
+		}
+		_, err = a.events.Exec(ctx, "UPDATE {t} SET user_id = ?, ends_at = ? WHERE user_id = ? AND ends_at > ?", userID, 0, owner, time.Now().UnixMilli())
 		return err
-	}
-	_, err = a.events.Exec(ctx, "UPDATE {t} SET user_id = ?, ends_at = ? WHERE user_id = ? AND ends_at > ?", userID, 0, owner, time.Now().UnixMilli())
-	return err
+	})
 }
 
 // hourly [Private]: deletes old tests and counters, tells hosts who has not answered.
@@ -402,9 +412,7 @@ func (a *app) hourly(ctx context.Context) error {
 	for _, e := range old {
 		err = errors.Join(err, a.deleteEvent(ctx, e.ID))
 	}
-	a.counting.Lock()
 	_, countError := a.counts.Exec(ctx, "DELETE FROM {t} WHERE ends_at < ?", now.UnixMilli())
-	a.counting.Unlock()
 	return errors.Join(err, countError, a.remindHosts(ctx, now))
 }
 

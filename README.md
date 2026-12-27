@@ -56,6 +56,7 @@ make seed # in a second terminal: an example, prints its link
 | Command | Does |
 | --- | --- |
 | `make run` | starts everything |
+| `make dev` | like `make run`, and starts again after every change, also in the modules |
 | `make seed` | an example invitation |
 | `make test` | checks the code |
 | `make stop` | stops everything, the data stays |
@@ -139,6 +140,7 @@ make seed # in a second terminal: an example, prints its link
 
 - Chats keep a picture they have shown already. After closing, uploaded pictures can still be opened by a person who has their exact address.
 - The picture for chats is drawn when the host opens the guest list after a change.
+- Copy of the backups in another place: set `BACKUP_S3_*` and `BACKUP_PASSWORD` in `.env`. Read a copy: `openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASSWORD -in x.sql.gz.enc -out x.sql.gz`.
 - Without the other modules next to this folder: `sed -i '/=> \.\.\//d' go.mod && go mod tidy`, then Go downloads the released versions.
 - The Khmer texts need a check by a Khmer speaker before real use.
 - Dates are in the normal calendar, not the Khmer lunar calendar.
@@ -146,7 +148,6 @@ make seed # in a second terminal: an example, prints its link
 - Who has the link of a guest can answer for this guest.
 - Music: only files you are allowed to use.
 - 20 invitations for each account.
-- The limits count in one app server; use one, or change `take` in `plans.go`.
 - A person with many email addresses can make many free accounts. `HUMAN_CHECK` makes that slow, not impossible.
 - A guest answers once for all own ceremonies. One table for each guest.
 - "End premium" does not send money back. An invitation keeps the guests it has.

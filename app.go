@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"sync"
 	"time"
 
 	appkit "github.com/SORNISITH/app-kit"
@@ -29,7 +28,6 @@ type app struct {
 	price  int64           // of premium, in cents
 
 	counts      dbtable.Table[Count]
-	counting    sync.Mutex
 	triesPerDay int64
 }
 
