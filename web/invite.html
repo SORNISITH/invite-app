@@ -12,7 +12,7 @@
 {{if .Closed}}<p class="closed">Closed: only you can see this page.</p>{{end}}
 {{if $v.EndsAt}}<p class="closed">This is a test, not a real invitation.</p>{{end}}
 <div id="letter" hidden><button type="button"><span class="envelope"><span class="inside"></span><span class="front"></span><span class="flap"></span><span class="seal" aria-hidden="true"></span></span><small>{{if .G}}{{$v.T "Dear"}}{{else}}{{$v.T "You are invited"}}{{end}}</small><b>{{if .G}}{{.G.Name}}{{else}}{{$v.Names}}{{end}}</b><span class="tap">{{$v.T "Tap to open"}}</span></button></div>
-<script>(function(){var k="open "+location.pathname;try{if(sessionStorage.getItem(k)||location.hash||/lang=/.test(location.search))return}catch(e){}document.getElementById("letter").hidden=false;document.documentElement.classList.add("shut")})()</script>
+<script src="/web/letter.js"></script>
 {{if $v.Both}}{{if eq $v.Lang "km"}}<a class="lang" lang="en" href="{{.Path}}?lang=en">English</a>{{else}}<a class="lang" lang="km" href="{{.Path}}?lang=km">ខ្មែរ</a>{{end}}{{end}}
 {{if .Card}}<div class="own-card">{{.Card}}<a class="more" href="#more" aria-label="{{$v.T "Program"}}"></a></div>{{else}}<div class="top{{if not $v.Cover}} bare{{end}}">
 <div class="hem" aria-hidden="true"></div>

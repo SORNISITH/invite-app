@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"html"
 	"image"
 	"image/jpeg"
 	"mime/multipart"
@@ -112,8 +113,16 @@ func TestStudioStory(t *testing.T) {
 	if !strings.Contains(sok.get(t, list, 200), "<b>1</b>of 2 links sent") {
 		t.Error("the link is not marked as sent")
 	}
-	if page := guest.get(t, bopha, 200); !strings.Contains(page, `og:description" content="`) || !strings.Contains(page, "Bopha") || !strings.Contains(page, "&lt;b&gt;Bopha&lt;/b&gt;") {
-		t.Error(page)
+	invite := guest.get(t, bopha, 200)
+	if !strings.Contains(invite, `og:description" content="`) || !strings.Contains(invite, "Bopha") {
+		t.Error(invite)
+	}
+	frame := regexp.MustCompile(`src="(/api/cards/[^"]+/code[^"]+)"`).FindStringSubmatch(invite)
+	if frame == nil {
+		t.Fatal("no own code on the page: ", invite)
+	}
+	if text := guest.get(t, html.UnescapeString(frame[1]), 200); !strings.Contains(text, "Bopha") || strings.Contains(text, "{{guest}}") {
+		t.Error(text)
 	}
 
 	// The picture for chats, and what is thrown away.

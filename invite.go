@@ -131,7 +131,7 @@ func (a *app) openInvites(ctx context.Context) error {
 		// Chats must open invitations to show the picture, search engines read "noindex" there.
 		c.String(http.StatusOK, "User-agent: *\nDisallow: /events\nDisallow: /studio\n")
 	})
-	for _, name := range []string{"app.css", "invite.css", "invite.js", "edit.js", "guests.js", "try.js", "fonts.css", "moul.woff2", "battambang.woff2", "marcellus.woff2"} {
+	for _, name := range []string{"app.css", "invite.css", "invite.js", "letter.js", "edit.js", "guests.js", "try.js", "fonts.css", "moul.woff2", "battambang.woff2", "marcellus.woff2"} {
 		r.GET("/web/"+name, func(c *gin.Context) {
 			c.Header("Cache-Control", "no-cache")
 			if strings.HasSuffix(name, ".woff2") {
