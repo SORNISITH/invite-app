@@ -8,7 +8,7 @@ require (
 	github.com/SORNISITH/card-design-api v0.4.1
 	github.com/SORNISITH/card-design-ui v0.5.2
 	github.com/SORNISITH/db-table v0.5.0
-	github.com/SORNISITH/file-api v0.7.0
+	github.com/SORNISITH/file-api v0.8.0
 	github.com/SORNISITH/guard-api v0.5.0
 	github.com/SORNISITH/import-api v0.1.0
 	github.com/SORNISITH/invite-engine v0.2.1
