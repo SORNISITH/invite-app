@@ -12,7 +12,7 @@ require (
 	github.com/SORNISITH/guard-api v0.5.0
 	github.com/SORNISITH/import-api v0.1.0
 	github.com/SORNISITH/invite-engine v0.2.1
-	github.com/SORNISITH/khqr-api v0.6.0
+	github.com/SORNISITH/khqr-api v0.7.0
 	github.com/SORNISITH/kit v0.2.0
 	github.com/SORNISITH/mail-api v0.3.0
 	github.com/SORNISITH/print-api v0.3.4
@@ -26,7 +26,7 @@ require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/SORNISITH/auth-perm v0.4.2 // indirect
 	github.com/SORNISITH/auth-perm-ui v0.3.3 // indirect
-	github.com/SORNISITH/auth-ui v0.5.2 // indirect
+	github.com/SORNISITH/auth-ui v0.5.3 // indirect
 	github.com/SORNISITH/backup-api v0.4.1 // indirect
 	github.com/SORNISITH/component-ui v0.1.0 // indirect
 	github.com/SORNISITH/db-connector v0.2.0 // indirect
