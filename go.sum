@@ -40,8 +40,8 @@ github.com/SORNISITH/invite-engine v0.2.1 h1:/x2RfqF+Velau7jXcWX+UB2/rvNxtv9FevQ
 github.com/SORNISITH/invite-engine v0.2.1/go.mod h1:JDtQlFeQN+jXEbe/juYOxXLhZtZz+U9p31nKjMZ1gs0=
 github.com/SORNISITH/job-api v0.1.0 h1:nsnfCMfVPUD2rXuRpvZP++TELEcbWmK79COqjrRL1+E=
 github.com/SORNISITH/job-api v0.1.0/go.mod h1:Hqfwoq980dzzVVi4LSaD8w2DiNp/aAz46zBZqR0Zphw=
-github.com/SORNISITH/khqr-api v0.7.1 h1:mg3TS5B1ePcguESCSmtDNg8VzOdqHN/yV2Ekmc47CjM=
-github.com/SORNISITH/khqr-api v0.7.1/go.mod h1:ttnHNccVR02zHTu50/8Idi1+ZyclcKPXRbHT8jRe66c=
+github.com/SORNISITH/khqr-api v0.8.0 h1:7dChZ102oD4jo+Wt2nphBKQVmMqCPMKergfHAl3T2Og=
+github.com/SORNISITH/khqr-api v0.8.0/go.mod h1:ttnHNccVR02zHTu50/8Idi1+ZyclcKPXRbHT8jRe66c=
 github.com/SORNISITH/kit v0.2.0 h1:9kylh7FnEl5xidJQH5qBzN/46IiaGCkeeKbmhZ1+MKM=
 github.com/SORNISITH/kit v0.2.0/go.mod h1:UgiZvg4XqvvliAgwGuzmMDu3xbmw9V/eizJyLYG305s=
 github.com/SORNISITH/mail-api v0.3.0 h1:+kxO4mfZDja6m23p3lUYRoinW88H/+PataETocl8cIM=
