@@ -12,7 +12,7 @@ require (
 	github.com/SORNISITH/guard-api v0.5.0
 	github.com/SORNISITH/import-api v0.1.0
 	github.com/SORNISITH/invite-engine v0.2.1
-	github.com/SORNISITH/khqr-api v0.7.0
+	github.com/SORNISITH/khqr-api v0.7.1
 	github.com/SORNISITH/kit v0.2.0
 	github.com/SORNISITH/mail-api v0.3.0
 	github.com/SORNISITH/print-api v0.3.4
